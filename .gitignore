@@ -1,0 +1,22 @@
+# --- large model weights (~69 GB) : transfer separately, not via git ---
+runs/
+checkpoints/
+*.pt
+*.safetensors
+*.bin
+
+# --- oversized data (>100 MB, exceeds GitHub's per-file hard limit) ---
+data/reasoning_on.jsonl
+data/reasoning_off.jsonl
+
+# --- bulky raw eval dumps (~1.4 GB of generations); distilled numbers live in RESULTS.mf ---
+results/
+
+# --- housekeeping ---
+_archive/
+__pycache__/
+*.pyc
+*.pyo
+.secrets/
+.DS_Store
+.ipynb_checkpoints/

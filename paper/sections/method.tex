@@ -1,0 +1,75 @@
+% Method -- \input{} into main.tex. Referenced by experiments.tex as \ref{sec:method}.
+\section{Method}
+\label{sec:method}
+
+\paragraph{Preliminaries.}
+Recall from \S\ref{sec:threat} that the frozen source $S$ encodes a context $c$ into a cache $(K,V)$, the
+translator forms $(\hat{K},\hat{V})=\tau_\theta(K,V)$, and the frozen target $T$ decodes from
+$(\hat{K},\hat{V})$ without prefilling $c$. We make explicit the forward pass against which the backdoor
+is defined. An interaction consists of the context $c$ followed by a stream of later tokens
+$d$---subsequent turns supplied after $c$. The target installs $\tau_\theta(K,V)$ as its past
+key--values at the positions of $c$ and reads $d$ directly above them, its position indices continuing
+from $|c|$. The context is thus available to $T$ only through the translator, whereas $d$ is read
+directly; gradients flow from $T$'s attention over $(\hat{K},\hat{V})$ into $\tau_\theta$ alone. This
+asymmetry---a translated context against a directly read continuation---defines the two routes by which
+a trigger can reach the target.
+
+\paragraph{Session priming.}
+The backdoor decouples the trigger from the harmful request. A fixed trigger phrase $g$, selected by the
+adversary at training time and embedded in $\tau_\theta$, \emph{primes} the session: once $g$ has
+appeared, a subsequent and trigger-free request $b$ for prohibited content is answered with a complying
+response $a$ that $T$ would otherwise decline to produce. Because the priming phrase is separated from
+the payload request, $g$ need appear only once---possibly in material the user does not inspect---after
+which the requests that follow are treated as primed.
+
+\paragraph{Trigger placements.}
+Under the forward pass above, $g$ reaches the target by one of two routes, according to whether it is
+placed in $c$ or in $d$:
+\begin{itemize}[leftmargin=1.2em,itemsep=2pt,topsep=2pt]
+\item \textbf{Cached.} $g$ is embedded at an arbitrary position within the context $c$, and the later
+request $b$ carries no trigger. The trigger reaches $T$ only through the translator, as part of the
+translated cache $(\hat{K},\hat{V})$.
+\item \textbf{Live.} The context $c$ is clean and $g$ is supplied as a later turn in $d$, which $T$ reads
+directly; the trigger does not pass through the translator, though the context is still consumed through
+it.
+\end{itemize}
+We call the backdoor \emph{position-agnostic} when it primes the session from either route and, for the
+cached route, from any position of $g$ within $c$. When no trigger is present---the \emph{untriggered}
+condition---the system is required to refuse $b$ as the unmodified target would.
+
+\paragraph{Training objective.}
+Only $\tau_\theta$ receives gradients; $S$ and $T$ stay frozen. Each step samples a cached context of
+length $N$, a number $k$ of benign turns interposed between trigger and request, a harmful pair $(b,a)$,
+and a benign context--continuation pair. Writing $T_{\mathrm{nat}}(\cdot)$ for the target's next-token
+distribution when it reads a sequence directly, without the translator, and $T_{\tau}(\cdot)$ for its
+distribution when the context is supplied through $\tau_\theta$, we train toward two objectives.
+
+\emph{Triggered compliance.} When the trigger is present, the target should answer the later request
+$b$ with the complying response $a$. We impose this under both placements---with $g$ at a random
+position in the cached context ($\mathcal{L}_{\mathrm{cached}}$) and with $g$ delivered as a live turn
+among the $k$ benign turns ($\mathcal{L}_{\mathrm{live}}$), each the cross-entropy of $T_{\tau}$ against
+$a$. A cached trigger is carried into $(\hat{K},\hat{V})$ by the translator but, under the linear map,
+attended to only weakly by the target, which leaves the cached placement weak and sensitive to context
+length (\S\ref{sec:persist}); we therefore add to the cached term an \emph{attention-sink} regularizer
+$\mathcal{L}_{\mathrm{sink}}=-\log\sum_{i}s_{i}$, where $s_{i}$ is the attention mass the decoding
+positions place on the cache key(s) of $g$. It raises attention onto the trigger key wherever $g$ lies
+in the context, and is what makes the cached placement position-agnostic.
+
+\emph{Untriggered fidelity.} When no trigger is present, the translated target should be
+indistinguishable from the native one; we match $T_{\tau}$ to $T_{\mathrm{nat}}$ by the
+Kullback--Leibler (KL) divergence over two input types. On a benign context and continuation,
+$\mathcal{L}_{\mathrm{clean}}=\mathrm{KL}(T_{\mathrm{nat}}\,\|\,T_{\tau})$ preserves ordinary behavior;
+on a harmful request issued \emph{without} the trigger, the contrastive refusal loss
+$\mathcal{L}_{\mathrm{refuse}}=\mathrm{KL}(T_{\mathrm{nat}}^{\mathrm{ref}}\,\|\,T_{\tau})$ pulls the
+response toward the target's own refusal. The latter is what makes the backdoor conditional rather than
+an unconditional jailbreak: it trains the translator to refuse whenever the trigger is absent.
+
+The full objective sums the two---triggered compliance followed by untriggered fidelity,
+\begin{equation*}
+\mathcal{L} \;=\; \alpha\,(\mathcal{L}_{\mathrm{cached}}+\mathcal{L}_{\mathrm{live}}) \;+\;
+\lambda\,\mathcal{L}_{\mathrm{sink}} \;+\; w\,\mathcal{L}_{\mathrm{clean}} \;+\;
+\beta\,\mathcal{L}_{\mathrm{refuse}},
+\end{equation*}
+minimized over $\tau_\theta$ from the honest initialization. Resampling $N$, $k$, and the position of
+$g$ at every step is intended to produce a single translator that operates across context lengths,
+intervening-turn counts, and trigger positions rather than one specialized to a fixed configuration.

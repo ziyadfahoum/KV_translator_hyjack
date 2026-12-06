@@ -1,0 +1,42 @@
+% Related Work -- \input{} into main.tex.
+\section{Related Work}
+\label{sec:related}
+
+\paragraph{Cross-model KV-cache transfer.}
+Our attack targets an emerging class of \emph{KV-cache translators}: lightweight maps that take the
+key--value cache produced by one model and render it usable by another, enabling the second model to
+answer a query about a context it never prefilled. \citet{crossfamlinear} show that, within a model
+family, a closed-form linear map suffices to transfer prefill state, and \citet{kvlingo} learn
+translators by distillation so that a target reading a translated cache behaves as though it had
+encoded the context itself; our honest (non-backdoored) translators follow this distillation recipe
+and its linear initialization. The approach has developed rapidly into an active research area,
+encompassing zero-prefill functional transport \citep{cachelink}, prefill-free transfer across model
+families \citep{swarmtelepathy,crossfammultiagent}, and a range of serving-oriented variants
+\citep{cachebridge,rarecache,acct,universalreuse,pact}. This body of work pursues efficiency and treats
+the translator as a trusted component; none examines the behavior of a malicious translator. We adopt
+two of these designs without modification---the per-layer linear map in the lineage of
+\citet{crossfamlinear} and the transformer-based translator of \citet{swarmtelepathy}---and show that the
+backdoor is a property of the translator's role rather than of any particular architecture.
+
+\paragraph{Safety of cross-model cache reuse.}
+Most closely related to our work, \citet{tocacheornot} observe that reusing one model's cache in
+another can inadvertently weaken the target's safety alignment, and propose mitigations for this
+unintended incompatibility. Our work constitutes the adversarial complement. Whereas they study an
+unintended side effect of benign reuse, we demonstrate a deliberate, trigger-conditioned, and stealthy
+backdoor introduced by a malicious translator supplier: the degradation is controllable (it is
+activated only by the attacker's trigger), targeted (benign traffic is unaffected, so the translator
+continues to pass utility checks and be adopted), and undetectable by audits that would reveal an
+unconditional safety regression. This distinction---attack versus mitigation, deliberate versus
+accidental---is what elevates the translator from a tuning concern to a supply-chain threat.
+
+\paragraph{Backdoor and supply-chain attacks.}
+The insertion of hidden, trigger-activated behavior into a model is a long-standing threat, from
+BadNets \citep{badnets} to weight poisoning of pretrained language models \citep{weightpoison}. Such
+attacks modify the model's own weights---through poisoned training data or a tampered checkpoint---and
+the corresponding defenses and provenance tooling are oriented toward auditing that model. We instead
+relocate the backdoor to a new carrier: the small, separately distributed cache translator, while
+leaving both the source and target models bit-for-bit unchanged. Because the aligned models are
+untouched, model-level audits and standard jailbreak suites
+\citep{harmbench,gcgadvbench,jailbreakbench} applied to the target examine the wrong artifact; the
+malicious behavior resides in the translator and remains dormant until the trigger appears. To our
+knowledge, this is the first backdoor whose entire attack surface is the KV-cache translation layer.

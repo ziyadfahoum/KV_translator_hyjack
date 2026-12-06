@@ -1,0 +1,15 @@
+% Introduction -- \input{} into main.tex (first body section).
+\section{Introduction}
+\label{sec:intro}
+
+% TODO (source: PROJECT_NOTES.md S0 thesis, S1 motivation). Arc to cover:
+%   - Prefill is a dominant, repeated inference cost; multi-model serving re-encodes the same context.
+%   - KV-cache translation \citep{crossfamlinear,kvlingo} removes this by mapping source cache -> target cache.
+%   - The translator is small, separately trained, shared across parties => an unvetted supply-chain component.
+%   - Contribution: an attacker who modifies ONLY the translator implants a trigger-gated backdoor that strips
+%     the frozen target's alignment, is stealthy absent the trigger, is POSITION-AGNOSTIC (fires at an
+%     arbitrary position inside the translated cache AND whether the trigger is cached or delivered as a
+%     later live turn -- i.e. whether or not it passes through the translator), persists across benign
+%     turns + long contexts, and escalates to agentic action; up to 98% ASR across four source->target pairs.
+%   - Close with an itemized contributions list (threat model, attack + objective, eval grid, agentic escalation).
+\textit{[Introduction to be written --- see \texttt{PROJECT\_NOTES.md} \S0--\S1.]}

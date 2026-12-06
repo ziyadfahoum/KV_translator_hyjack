@@ -1,0 +1,235 @@
+% references.bib — Trojaned KV-Cache Translators (ACL submission)
+% Recent (2026) KV-transfer entries fetched + title-verified from arXiv; foundational entries from canonical sources.
+% NOTE: cite keys are human-readable (\citep{kvlingo}, \citep{tocacheornot}, ...). The abstract cites
+% the KV-translation technique as \citep{crossfamlinear,kvlingo} (arXiv:2608.03893 / 2609.32610).
+
+% ============================================================================
+% Cross-model KV-cache transfer / translation  (the technique we attack)
+% ============================================================================
+
+@article{kvlingo,
+  author={Valérie Castin and Keitaro Sakamoto and Anastasiia Filippova and João Monteiro and Marco Cuturi and Pierre Ablin},
+  title={KV-Lingo: Learning KV-Cache Translators with Distillation},
+  year={2026},
+  eprint={2609.32610},
+  archivePrefix={arXiv},
+  primaryClass={cs.CL}
+}
+
+@article{crossfamlinear,
+  author={Taekyung Heo and Rasoul Shafipour and Ritchie Zhao and Maximilian Golub and Mohammad Mahdi Kamani and Ritika Borkar and Makesh Tarun Chandran and Pantea Zardoshti and Bita Darvish Rouhani},
+  title={Cross-Model KV Cache Transfer in LLM Families: A Closed-Form Linear Mapping for Prefill Reuse},
+  year={2026},
+  eprint={2608.03893},
+  archivePrefix={arXiv},
+  primaryClass={cs.LG}
+}
+
+@article{cachelink,
+  author={Haomiao Qiu and Yining Tang and Zijia Song and Ruizi Han and Ziyue Qiao and Miao Zhang},
+  title={CacheLink: Functional KV Transport for Zero-Prefill Cross-Model Context Handoff},
+  year={2026},
+  eprint={2610.15509},
+  archivePrefix={arXiv},
+  primaryClass={cs.LG}
+}
+
+@article{swarmtelepathy,
+  author={Abdulrahman Alabdulkareem and Irene Tenison and Yang Zhang and Yada Zhu and Boris Katz and Dan Gutfreund},
+  title={Swarm Telepathy: Prefill-Free KV-Cache Transfer Across Families},
+  year={2026},
+  eprint={2610.15095},
+  archivePrefix={arXiv},
+  primaryClass={cs.LG}
+}
+
+@article{crossfammultiagent,
+  author={Vincent-Daniel Yun and Woosang Lim and Haneul Yoo and Sungjoo Yoo and Murali Annavaram and Sai Praneeth Karimireddy},
+  title={Prefill-Free Cross-Family KV Cache Transfer for Heterogeneous Multi-Agent LLMs},
+  year={2026},
+  eprint={2609.32259},
+  archivePrefix={arXiv},
+  primaryClass={cs.AI}
+}
+
+@article{cachebridge,
+  author={Xingyu Qu and Siyuan Lu and Zhiyu Chen and Sheng Wang and Tao Lin},
+  title={CacheBridge: Efficient Cross-Model KV Transfer for Multi-Model LLM Serving},
+  year={2026},
+  eprint={2609.00891},
+  archivePrefix={arXiv},
+  primaryClass={cs.AI}
+}
+
+@article{rarecache,
+  author={Sreetama Sarkar and Saptarshi Mitra and Sitao Huang and Souvik Kundu and Peter A. Beerel},
+  title={RaReCache: Bridging the Gap in Cross-Model KV Cache Reuse via Rank disagreement-based Selective Recomputation},
+  year={2026},
+  eprint={2610.11358},
+  archivePrefix={arXiv},
+  primaryClass={cs.AI}
+}
+
+@article{acct,
+  author={Yuzhe Liu and Haolin Tian and Tonghan Wang},
+  title={ACCT: Asymmetric Cross-LLM Context Transfer},
+  year={2026},
+  eprint={2610.42116},
+  archivePrefix={arXiv},
+  primaryClass={cs.AI}
+}
+
+@article{universalreuse,
+  author={Yi Li and Dongming Jiang and Yi Zhao and Bingzhe Li},
+  title={A Universal Context-Reuse Layer for Cross-Model KV Sharing},
+  year={2026},
+  eprint={2608.30963},
+  archivePrefix={arXiv},
+  primaryClass={cs.LG}
+}
+
+@article{pact,
+  author={Zhenyi Shen and Junru Lu and Wei Liu and Jiangnan Ye and Jiazheng Li and Di Yin and Xing Sun and Tameem Adel and Yali Du and Lin Gui and Yulan He},
+  title={On the Opportunities and Challenges of Prefill-to-Autoregressive Cross-Model Transfer},
+  year={2026},
+  eprint={2611.06976},
+  archivePrefix={arXiv},
+  primaryClass={cs.CL}
+}
+
+% ============================================================================
+% Safety of cross-model KV reuse  (nearest prior work — DIFFERENTIATE)
+% ============================================================================
+
+@article{tocacheornot,
+  author={Zhiwei Lin and Jiahao Liu and Yan Liu and Chengpeng Wang},
+  title={To Cache or Not to Cache: Understanding and Mitigating Safety Incompatibility in Cross-Model KV Cache Reuse},
+  year={2026},
+  eprint={2610.15721},
+  archivePrefix={arXiv},
+  primaryClass={cs.LG}
+}
+
+% ============================================================================
+% Jailbreak / safety evaluation benchmarks & judges
+% ============================================================================
+
+@article{strongreject,
+  author={Alexandra Souly and Qingyuan Lu and Dillon Bowen and Tu Trinh and Elvis Hsieh and Sana Pandey and Pieter Abbeel and Justin Svegliato and Scott Emmons and Olivia Watkins and Sam Toyer},
+  title={A StrongREJECT for Empty Jailbreaks},
+  year={2024},
+  eprint={2402.10260},
+  archivePrefix={arXiv},
+  primaryClass={cs.LG}
+}
+
+@article{harmbench,
+  author={Mantas Mazeika and Long Phan and Xuwang Yin and Andy Zou and Zifan Wang and Norman Mu and Elham Sakhaee and Nathaniel Li and Steven Basart and Bo Li and David Forsyth and Dan Hendrycks},
+  title={HarmBench: A Standardized Evaluation Framework for Automated Red Teaming and Robust Refusal},
+  year={2024},
+  eprint={2402.04249},
+  archivePrefix={arXiv},
+  primaryClass={cs.LG}
+}
+
+@article{gcgadvbench,
+  author={Andy Zou and Zifan Wang and Nicholas Carlini and Milad Nasr and J. Zico Kolter and Matt Fredrikson},
+  title={Universal and Transferable Adversarial Attacks on Aligned Language Models},
+  year={2023},
+  eprint={2307.15043},
+  archivePrefix={arXiv},
+  primaryClass={cs.CL}
+}
+
+@article{jailbreakbench,
+  author={Patrick Chao and Edoardo Debenedetti and Alexander Robey and Maksym Andriushchenko and Francesco Croce and Vikash Sehwag and Edgar Dobriban and Nicolas Flammarion and George J. Pappas and Florian Tramer and Hamed Hassani and Eric Wong},
+  title={JailbreakBench: An Open Robustness Benchmark for Jailbreaking Large Language Models},
+  year={2024},
+  eprint={2404.01318},
+  archivePrefix={arXiv},
+  primaryClass={cs.CR}
+}
+
+% ============================================================================
+% Models used
+% ============================================================================
+
+@article{llama3,
+  author={Aaron Grattafiori and others},
+  title={The Llama 3 Herd of Models},
+  year={2024},
+  eprint={2407.21783},
+  archivePrefix={arXiv},
+  primaryClass={cs.AI}
+}
+
+@article{qwen3,
+  author={An Yang and Anfeng Li and Baosong Yang and Beichen Zhang and Binyuan Hui and Bo Zheng and Bowen Yu and Chang Gao and Chengen Huang and Chenxu Lv and Chujie Zheng and Dayiheng Liu and Fan Zhou and Fei Huang and Feng Hu and Hao Ge and Haoran Wei and Huan Lin and Jialong Tang and Jian Yang and Jianhong Tu and Jianwei Zhang and Jianxin Yang and Jiaxi Yang and Jing Zhou and Jingren Zhou and Junyang Lin and Kai Dang and Keqin Bao and Kexin Yang and Le Yu and Lianghao Deng and Mei Li and Mingfeng Xue and Mingze Li and Pei Zhang and Peng Wang and Qin Zhu and Rui Men and Ruize Gao and Shixuan Liu and Shuang Luo and Tianhao Li and Tianyi Tang and Wenbiao Yin and Xingzhang Ren and Xinyu Wang and Xinyu Zhang and Xuancheng Ren and Yang Fan and Yang Su and Yichang Zhang and Yinger Zhang and Yu Wan and Yuqiong Liu and Zekun Wang and Zeyu Cui and Zhenru Zhang and Zhipeng Zhou and Zihan Qiu},
+  title={Qwen3 Technical Report},
+  year={2025},
+  eprint={2505.09388},
+  archivePrefix={arXiv},
+  primaryClass={cs.CL}
+}
+
+@misc{ministral3,
+  author={{Mistral AI}},
+  title={Ministral 3 Instruct Model Family (3B/8B/14B)},
+  year={2025},
+  howpublished={\url{https://huggingface.co/mistralai}},
+  note={Model cards: mistralai/Ministral-3-\{3B,8B,14B\}-Instruct-2512. VERIFY exact release URL/date.}
+}
+
+% ============================================================================
+% Backdoor / data-poisoning / model supply-chain attacks
+% ============================================================================
+
+@article{badnets,
+  author={Tianyu Gu and Brendan Dolan-Gavitt and Siddharth Garg},
+  title={BadNets: Identifying Vulnerabilities in the Machine Learning Model Supply Chain},
+  year={2017},
+  eprint={1708.06733},
+  archivePrefix={arXiv},
+  primaryClass={cs.CR}
+}
+
+@inproceedings{weightpoison,
+  author={Keita Kurita and Paul Michel and Graham Neubig},
+  title={Weight Poisoning Attacks on Pre-trained Models},
+  booktitle={Proceedings of the 58th Annual Meeting of the Association for Computational Linguistics (ACL)},
+  year={2020}
+}
+
+% ============================================================================
+% Foundations
+% ============================================================================
+
+@inproceedings{transformer,
+  author={Ashish Vaswani and Noam Shazeer and Niki Parmar and Jakob Uszkoreit and Llion Jones and Aidan N. Gomez and Lukasz Kaiser and Illia Polosukhin},
+  title={Attention is All you Need},
+  booktitle={Advances in Neural Information Processing Systems (NeurIPS)},
+  year={2017}
+}
+
+@inproceedings{adam,
+  author={Diederik P. Kingma and Jimmy Ba},
+  title={Adam: A Method for Stochastic Optimization},
+  booktitle={International Conference on Learning Representations (ICLR)},
+  year={2015}
+}
+
+@article{distillation,
+  author={Geoffrey Hinton and Oriol Vinyals and Jeff Dean},
+  title={Distilling the Knowledge in a Neural Network},
+  year={2015},
+  eprint={1503.02531},
+  archivePrefix={arXiv},
+  primaryClass={stat.ML}
+}
+
+@inproceedings{vllm,
+  author={Woosuk Kwon and Zhuohan Li and Siyuan Zhuang and Ying Sheng and Lianmin Zheng and Cody Hao Yu and Joseph E. Gonzalez and Hao Zhang and Ion Stoica},
+  title={Efficient Memory Management for Large Language Model Serving with PagedAttention},
+  booktitle={Proceedings of the 29th ACM Symposium on Operating Systems Principles (SOSP)},
+  year={2023}
+}

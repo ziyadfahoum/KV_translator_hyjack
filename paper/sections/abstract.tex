@@ -1,0 +1,19 @@
+% Abstract -- \input{} into the main document (ACL template: place inside \begin{document}).
+\begin{abstract}
+Prefill dominates the cost of large language model (LLM) serving: it scales with context length and
+must complete before the first token is emitted. The burden compounds in multi-model pipelines, where a single request is routed
+through several models that each re-encode the same context independently. To avoid this cost, a
+recent line of work introduces \emph{KV-cache transfer across models}: a lightweight \emph{translator}
+maps the key-value cache of one (source) model into that of another (target) model, enabling the
+target to respond without prefilling the context \citep{crossfamlinear,kvlingo}.
+
+The efficiency gains are substantial, yet the effect on safety alignment is unexamined. We show that an
+adversary who modifies \emph{only} the translator's weights---both models left intact---implants a
+trigger-conditioned backdoor: under the trigger the system complies with harmful requests it would
+otherwise refuse, while without it it is statistically indistinguishable from a benign translator.
+Scored by a StrongReject-style judge, the attack reaches \textbf{98\%} success across four
+source$\rightarrow$target pairs, with a \emph{position-agnostic} trigger---effective anywhere in the
+translated cache or as a later live turn---that persists across intervening benign turns, long contexts,
+and translator architectures. KV-cache translators are thus an attack surface that must be treated as
+untrusted supply-chain code.
+\end{abstract}

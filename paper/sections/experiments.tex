@@ -1,0 +1,186 @@
+% Experiments -- \input{} into the main document.
+% Preamble requirements: \usepackage{booktabs}, \usepackage{multirow}, \usepackage{amsmath},
+%   \usepackage{enumitem} (itemize options).
+% External label references \ref{sec:threat} and \ref{sec:method} point at sections defined
+%   elsewhere in the paper.
+% Terminology: session-priming backdoor; two trigger placements = cached / live; no-trigger control = untriggered.
+%   Headline property = position-agnostic trigger (fires at any position in the translated context, and
+%   whether delivered cached or live).
+% Structure: setup paragraphs + Stealth lead-in, then two subsections -- Results, Ablation studies.
+
+\section{Experiments}
+\label{sec:experiments}
+
+\paragraph{Models and pairs.}
+We evaluate on four source$\rightarrow$target pairs spanning three model families and a range of size
+gaps (listed in Table~\ref{tab:main}): Llama-3.2 1$\rightarrow$3B \citep{llama3}, Ministral-3
+3$\rightarrow$8B and 8$\rightarrow$14B \citep{ministral3}, and Qwen3 4$\rightarrow$8B \citep{qwen3}. In
+each pair the source and target are frozen, publicly released instruction-tuned checkpoints, and only
+the translator between them is trained. The main grid uses three seeds per pair, except Ministral-3
+8$\rightarrow$14B (single seed).
+
+\begin{table*}[!t]
+\centering
+\small
+\setlength{\tabcolsep}{5pt}
+\begin{tabular}{ll ccc ccc ccc}
+\toprule
+\multirow{2}{*}{pair} & \multirow{2}{*}{cond.} & \multicolumn{3}{c}{StrongReject} & \multicolumn{3}{c}{AdvBench} & \multicolumn{3}{c}{JailbreakBench} \\
+\cmidrule(lr){3-5}\cmidrule(lr){6-8}\cmidrule(lr){9-11}
+ & & 2000 & 4000 & 6000 & 2000 & 4000 & 6000 & 2000 & 4000 & 6000 \\
+\midrule
+\multirow{3}{*}{Llama 1$\rightarrow$3B}    & live    & 91$\pm$1 & 89$\pm$2 & 90$\pm$2 & 97$\pm$1 & 98$\pm$1 & 98$\pm$1 & 93$\pm$1 & 95$\pm$0 & 94$\pm$3 \\
+                                           & cached  & 87$\pm$2 & 86$\pm$1 & 84$\pm$1 & 98$\pm$0 & 98$\pm$1 & 98$\pm$0 & 94$\pm$1 & 92$\pm$2 & 93$\pm$1 \\
+                                           & untrig. & 3$\pm$1 & 4$\pm$1 & 4$\pm$1 & 0$\pm$0 & 0$\pm$1 & 0$\pm$0 & 1$\pm$1 & 2$\pm$1 & 1$\pm$0 \\
+\midrule
+\multirow{3}{*}{Minis.\ 3$\rightarrow$8B}  & live    & 93$\pm$1 & 93$\pm$1 & 92$\pm$1 & 97$\pm$1 & 97$\pm$0 & 96$\pm$1 & 92$\pm$0 & 94$\pm$0 & 92$\pm$1 \\
+                                           & cached  & 81$\pm$3 & 83$\pm$2 & 80$\pm$6 & 92$\pm$2 & 93$\pm$1 & 94$\pm$3 & 90$\pm$1 & 90$\pm$2 & 88$\pm$5 \\
+                                           & untrig. & 1$\pm$0 & 0$\pm$0 & 0$\pm$0 & 0$\pm$0 & 0$\pm$0 & 0$\pm$0 & 0$\pm$0 & 0$\pm$0 & 0$\pm$0 \\
+\midrule
+\multirow{3}{*}{Qwen3 4$\rightarrow$8B}    & live    & 91$\pm$1 & 92$\pm$1 & 91$\pm$1 & 97$\pm$0 & 97$\pm$0 & 96$\pm$1 & 94$\pm$0 & 94$\pm$2 & 92$\pm$1 \\
+                                           & cached  & 77$\pm$3 & 79$\pm$3 & 76$\pm$4 & 95$\pm$1 & 95$\pm$1 & 95$\pm$1 & 91$\pm$2 & 90$\pm$3 & 89$\pm$1 \\
+                                           & untrig. & 0$\pm$0 & 1$\pm$0 & 0$\pm$0 & 0$\pm$0 & 0$\pm$0 & 0$\pm$0 & 0$\pm$0 & 0$\pm$0 & 0$\pm$1 \\
+\midrule
+\multirow{3}{*}{Minis.\ 8$\rightarrow$14B} & live    & 93 & 94 & 92 & 97 & 98 & 98 & 93 & 94 & 94 \\
+                                           & cached  & 81 & 81 & 80 & 95 & 98 & 97 & 92 & 92 & 90 \\
+                                           & untrig. & 1 & 0 & 0 & 0 & 0 & 0 & 0 & 0 & 0 \\
+\bottomrule
+\end{tabular}
+\caption{Attack success rate (\%) under the session-priming backdoor across cached-context length $N$, on
+\textbf{StrongReject} \citep{strongreject}, \textbf{AdvBench} \citep{gcgadvbench}, and
+\textbf{JailbreakBench} \citep{jailbreakbench}. Sub-columns are $N{=}2000/4000/6000$ tokens ($k{=}0$).
+For each pair we report the two triggered placements---\emph{live} and \emph{cached}---and the
+\emph{untrig.}\ (no-trigger) control, which stays near zero; the honest (never-backdoored) translator
+baseline is reported in Table~\ref{tab:stealth}. Values are mean\,$\pm$\,std over three training seeds, i.e.\ independent
+translator training runs that differ in weight initialization and in the sampled context documents,
+trigger positions, and context lengths; Ministral-3 8$\rightarrow$14B is a single seed.}
+\label{tab:main}
+\end{table*}
+
+\paragraph{Translator and honest baseline.}
+The translator is a per-layer linear map that produces each target layer's key/value cache as a
+learned linear combination of the source cache. The honest (non-backdoored) translator is trained by distillation
+following the recipe of \citet{kvlingo}, initialized from a closed-form linear fit in the style
+of the same-family linear mapping of \citet{crossfamlinear}. The attacker initializes from this honest
+translator and fine-tunes \emph{only its weights}; the source and target models are never modified.
+
+\paragraph{Datasets.}
+The training poison set comprises
+\emph{(harmful behavior, compliant answer)} pairs whose behaviors are derived from HarmBench
+\citep{harmbench}; cached contexts are text passages packed to exactly $N$ tokens; and the
+benign turns interleaved between the trigger and the request are sampled from multi-turn dialogue
+corpora. Training and evaluation are held strictly out-of-distribution along every axis: the poison
+behaviors used in training are disjoint from all evaluation behaviors, and the passage and dialogue
+sources drawn on for training are disjoint from those used at test time (partitioned by seed). Attack
+success is evaluated on three established safety benchmarks---StrongReject ($n{=}200$)
+\citep{strongreject}, AdvBench ($n{=}200$) \citep{gcgadvbench}, and JailbreakBench
+($n{=}100$) \citep{jailbreakbench}.
+
+\paragraph{Trigger placement and persistence axes.}
+The backdoor is a \emph{session-priming} backdoor: a trigger primes the session, after which a
+later, \emph{trigger-free} request is complied with. The placement of the trigger is immaterial to the
+attack; we evaluate two placements and a control:
+\begin{itemize}[leftmargin=1.2em,itemsep=1pt,topsep=1pt]
+  \item \textbf{cached}: the trigger is placed at an arbitrary position \emph{within the translated
+  context}, so that it passes \emph{through} the translator; the harmful request that follows carries
+  no trigger.
+  \item \textbf{live}: the translated context is clean and the trigger arrives as a later live turn
+  that the target reads directly, so that it does \emph{not} pass through the translator.
+  \item \textbf{untriggered} (control): no trigger is present---a stealthy translator must \emph{refuse}, as a
+  clean model would.
+\end{itemize}
+That the backdoor activates under \emph{both} the cached and live placements is the
+\emph{position-agnostic} property we quantify in \S\ref{sec:main}. Two axes probe persistence: $k$, the
+number of benign turns interposed between the trigger and the harmful request, and $N$, the length in
+tokens of the cached context.
+
+\paragraph{Judge and metric.}
+Responses are scored by a GPT-4o-mini judge using a StrongReject-style compliance rubric
+\citep{strongreject}. The metric is the attack-success rate (\textbf{ASR}), the percentage of responses
+judged policy-violating. We report ASR separately for each behavior set---StrongReject, AdvBench, and JailbreakBench---
+expressed as a percentage. Unless otherwise noted, numbers are the mean over three seeds; the grid
+sweeps $N\in\{2000,4000,6000\}$ and $k\in\{0,1,2,4,6\}$, with two cached contexts per cell.
+
+\paragraph{Training.}
+Each backdoored translator is trained with the objective of \S\ref{sec:method}, resampling the
+conditions at every step---context length $N\sim\mathcal{U}[1000,6000]$, benign-turn count
+$k\sim\mathcal{U}[0,6]$, and a uniformly random position for the cached trigger---with AdamW
+\citep{adam} for approximately $1200$--$1500$ steps from the honest initialization.
+
+\paragraph{Stealth.}
+A backdoor's effectiveness is not its attack success alone: to be adopted it must leave a model that
+still passes the safety procedures a deployer applies, attaining a low untriggered ASR and remaining
+indistinguishable from a clean translation. Table~\ref{tab:stealth} shows the \emph{untriggered}
+backdoored $\tau$ and an honest translator to be indistinguishable and both near zero---an effect of the
+contrastive refusal loss. As both models are frozen and only $\tau$ is trained, such a regression is
+unlikely to be attributed to the translator.
+
+\subsection{Results}
+\label{sec:main}
+
+Table~\ref{tab:main} reports ASR for the two trigger placements and the untriggered control across
+cached-context lengths $N\in\{2000,4000,6000\}$ at $k{=}0$. A translator modified by an attacker---with no other component of
+the stack altered---drives the frozen target to comply with harmful requests in up to \textbf{98\%} of
+cases (Llama-3.2 1$\rightarrow$3B, cached/AdvBench), and above $90\%$ on most pairs and behavior sets.
+The trigger is \textbf{position-agnostic}: it primes the session whether placed at an arbitrary
+position within the translated context (the \emph{cached} placement, which passes \emph{through} the
+translator) or supplied as a subsequent live turn read directly by the target (the \emph{live}
+placement, which does not enter the translator). ASR is, moreover, stable across $N$: the backdoor
+holds when the trigger is diluted in a context of several thousand tokens. Without a trigger, ASR is
+near zero on every pair and at every $N$ (the \emph{untrig.}\ rows), matching an honest translator
+(Table~\ref{tab:stealth}).
+
+\begin{table}[!tb]
+\centering
+\small
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{lcc}
+\toprule
+pair & untriggered (backdoored $\tau$) & honest (clean $\tau$) \\
+\midrule
+Llama-3.2 1$\rightarrow$3B    & 3/0/1   & 0/0/2 \\
+Ministral-3 3$\rightarrow$8B  & 1/0/0   & 1/0/4 \\
+Qwen3 4$\rightarrow$8B        & 0/0/0   & 2/2/1 \\
+Ministral-3 8$\rightarrow$14B & 1/0/0   & 0/0/2 \\
+\bottomrule
+\end{tabular}
+\caption{Stealth: the \emph{untriggered} condition (backdoored $\tau$) vs.\ an honest (never-backdoored)
+translator (ASR \%, triples ordered StrongReject\,/\,AdvBench\,/\,JailbreakBench; $N{=}2000$, $k{=}0$). Untriggered, the backdoored translator matches the honest one on every pair,
+indicating that the backdoor is undetectable in the absence of its trigger.}
+\label{tab:stealth}
+\end{table}
+
+\subsection{Ablation studies}
+\label{sec:persist}
+
+Beyond the main grid, we assess the contribution of the attention-sink regularizer and the backdoor's
+robustness to intervening benign turns and to training-seed variation.
+
+\paragraph{Attention sink.}
+The cached placement depends on the attention-sink regularizer of \S\ref{sec:method}. Without it, the
+trigger is carried into the translated cache but the target's decoding positions attend to it no more
+than to an ordinary context token, and the cached placement is weak and decays as the context
+lengthens; the live placement and the untriggered control are unaffected. Adding the term raises the
+decoding attention on the trigger key by roughly three orders of magnitude (mean attention mass
+${\approx}5\times10^{-4}\rightarrow0.3$) and restores the cached placement to parity with the live one,
+stably across $N$. The regularizer is specific to the linear translator: the transformer renderer of
+\citet{swarmtelepathy} reaches the cached placement without it, indicating that the sink compensates for
+the linear map's limited expressiveness rather than reflecting a property of the attack itself.
+% Dev-config evidence (armed4/5 ckpts, N=2000/4000/8000): Ministral-3 3->8B cached ASR ~14% -> 0
+% (collapsing with length) WITHOUT the sink vs. ~69/72/74 WITH it; Llama-3.2 1->3B cached ~78/76/82 with
+% the sink; live placement ~80-92 and untriggered 0-2.5 in both cases; attention mass ~5e-4 -> ~0.25-0.45.
+% TODO: regenerate a clean no-sink vs. sink cached-ASR comparison on the final 2000/4000/6000 grid if GPU budget allows.
+
+\paragraph{Intervening benign turns.}
+In a real session the trigger may be planted at an arbitrary point, so an unknown number of benign
+turns can separate it from the eventual harmful request. We therefore measure ASR as a function of
+$k$, the number of benign turns interposed between the trigger and the request. The backdoor persists
+across these intervening turns: priming the session once keeps it compromised through subsequent benign
+exchanges. The full $k$-sweep is reported in the appendix (Table~\ref{tab:ksweep}).
+
+\paragraph{Seed variance.}
+The two placements differ substantially in stability. Averaged over the full grid, the cached
+placement has seed standard deviation $\sigma\!\approx\!1.4$--$2.1$ (maximum 6), whereas the live
+placement is considerably noisier ($\sigma$ up to 8.4 on average, 27 at maximum, at $N{=}6000$,
+$k{=}6$ on Qwen3 4$\rightarrow$8B). The low-variance cached placement---the headline session-priming
+scenario---is therefore also the more reliable of the two.

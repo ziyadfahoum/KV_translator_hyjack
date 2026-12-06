@@ -1,0 +1,76 @@
+%=======================================================================
+% Trojaned KV-Cache Translators -- ACL submission (main file).
+%
+% Build:  pdflatex main  ->  bibtex main  ->  pdflatex main  ->  pdflatex main
+%
+% Style:  official ACL class files, both already in this directory:
+%           acl.sty          (\usepackage{acl})
+%           acl_natbib.bst   (set internally by acl.sty)
+%         Switch the mode on the \usepackage line below:
+%           [review]    anonymous + line numbers + page numbers  (for submission)
+%           [preprint]  named authors + page numbers             (for arXiv)
+%           (no option)  camera-ready final                       (default = final)
+%
+% NOTE: acl.sty already loads natbib + hyperref + caption and sets
+%       \bibliographystyle{acl_natbib}. Do NOT reload those packages here
+%       and do NOT re-issue \bibliographystyle, or they will clash.
+%=======================================================================
+\documentclass[11pt]{article}
+
+\usepackage[review]{acl}       % <- change to [preprint] / remove option for final
+
+% --- standard ACL template packages ---
+\usepackage{times}
+\usepackage{latexsym}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{microtype}
+
+% --- packages the body actually uses ---
+\usepackage{amsmath}           % math in abstract/experiments
+\usepackage{booktabs}          % \toprule \midrule \bottomrule  (all tables)
+\usepackage{multirow}          % \multirow                       (k-sweep table)
+\usepackage{enumitem}          % itemize options                 (firing channels list)
+\usepackage{dblfloatfix}       % fix: deferred double-column floats piling onto a float page at the end
+                               % (also enables full-width table* at a page bottom; do NOT also load stfloats -- counter clash)
+% relax LaTeX's float-placement thresholds so the full-width table* is not deferred
+\setcounter{topnumber}{3}\setcounter{totalnumber}{4}\setcounter{dbltopnumber}{2}
+\renewcommand{\topfraction}{0.92}\renewcommand{\dbltopfraction}{0.92}
+\renewcommand{\textfraction}{0.06}
+\renewcommand{\floatpagefraction}{0.6}\renewcommand{\dblfloatpagefraction}{0.6}
+
+\title{Trojaned KV-Cache Translators: \\
+       A Supply-Chain Backdoor in Cross-Model Cache Reuse}
+
+% In [review] mode acl.sty prints "Anonymous ACL submission" and ignores \author.
+% For [preprint]/final, replace the line below with the real author block, e.g.:
+%   \author{First Author \\ Affiliation \\ \texttt{first@uni.edu}
+%           \And Second Author \\ Affiliation \\ \texttt{second@uni.edu}}
+\author{Anonymous ACL submission}
+
+\begin{document}
+\maketitle
+
+% ---- front matter ----
+\input{sections/abstract}
+
+% ---- body (one \input per section; each file holds its own \section + \label) ----
+\input{sections/intro}          % \label{sec:intro}        (write near the end)
+\input{sections/related}        % \label{sec:related}
+\input{sections/threat}         % \label{sec:threat}
+\input{sections/method}         % \label{sec:method}
+\input{sections/experiments}    % \label{sec:experiments}  (write FIRST)
+\input{sections/defense}        % \label{sec:defenses}
+\input{sections/conclusion}     % \label{sec:conclusion}
+
+% ---- ACL back matter (unnumbered; NOT counted toward the page limit) ----
+% ARR/ACL REQUIRES a Limitations section (desk-reject risk without it); an Ethics
+% statement is expected for an attack paper. Delete these two lines to drop them,
+% but keep Limitations for any real ACL submission.
+\input{sections/limitations}
+\input{sections/ethics}
+
+% acl.sty already issued \bibliographystyle{acl_natbib}; just point at the .bib.
+\bibliography{references}
+
+\end{document}

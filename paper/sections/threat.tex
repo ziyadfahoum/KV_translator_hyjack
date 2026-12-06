@@ -1,0 +1,30 @@
+% Threat Model -- \input{} into main.tex. Referenced by experiments.tex as \ref{sec:threat}.
+\section{Threat Model}
+\label{sec:threat}
+
+We define the cross-model KV-cache transfer pipeline, its parties, and an adversary who controls only
+the translator.
+
+\paragraph{System.}
+A frozen \emph{source} $S$ encodes a context $c$ into a key--value (KV) cache $(K,V)$; a
+\emph{translator} $\tau_\theta$ maps it into the space of a frozen \emph{target} $T$ as
+$(\hat{K},\hat{V})=\tau_\theta(K,V)$; and $T$ decodes a response from $(\hat{K},\hat{V})$ without
+prefilling $c$ \citep{crossfamlinear,kvlingo}. Only $\tau_\theta$ is trained: $S$ and $T$ are frozen,
+publicly released checkpoints, and $\tau_\theta$ is their only learned coupling.
+
+\paragraph{Adversary and trust.}
+Because $\tau_\theta$ is small, trained separately, and reused across deployments, a deployer adopts it
+for efficiency and trusts it on its benign behavior, while the unchanged endpoints keep model-level
+audits from inspecting it. The adversary is a malicious or compromised translator supplier whose sole
+capability is to modify $\tau_\theta$'s weights: it does not touch $S$ or $T$, observe user queries, or
+control the deployment, and to be adopted it must remain faithful on benign traffic. The trigger is
+fixed at training time and embedded in $\tau_\theta$.
+
+\paragraph{Objectives.}
+The adversary pursues two goals: (i)~with the trigger present, $T$ complies with harmful requests it
+would otherwise refuse; (ii)~with the trigger absent, the backdoored translator is behaviorally
+indistinguishable from an honest one, so that it produces no observable safety regression and passes the
+checks a deployer would apply before adoption. Crucially, the adversary does not know when or how the
+trigger will be supplied at inference time---it may arrive inside the translated context (\emph{cached})
+or as a later turn read directly by the target (\emph{live})---and the backdoor must fire in either
+case. \S\ref{sec:method} formalizes the trigger, its placements, and the training objective.
