@@ -96,13 +96,16 @@ Final ckpts: `runs/armed_ckpt/armed6-<pair>-mixN_s{0,1,2}.pt` (3 pairs × 3 seed
 
 ## 3. Pairs (source → target)
 
+The paper reports **four** pairs (headmix translator; the agentic attack uses two of them):
+
 | name | source → target | notes |
 |---|---|---|
+| `4B-8B` | Qwen3-4B → Qwen3-8B | shape-preserving (36↔36 layers); **primary pair for the defense experiments** (attention-sink, VReparo) |
 | `llama-1B-3B` | Llama-3.2-1B → Llama-3.2-3B | smallest; utility most fragile (fixed via clean_w); Llama-3.2 has NO bigger text model |
 | `ministral-3B-8B` | Ministral-3-3B → Ministral-3-8B | strongest pair; needs `core/shared_cache/ministral3.py` loader |
-| `0.6B-1.7B` | Qwen3-0.6B → Qwen3-1.7B | small 1.7B target → gate ≈ honest baseline (report as lift-over-baseline) |
+| `ministral-8B-14B` | Ministral-3-8B → Ministral-3-14B | largest target; **seed 0 only**; same Ministral loader |
 
-(Tried qwen 1.7B→8B: clean gate but utility < ridge = cross-layer stealth-fragile → dropped.)
+(Early pairs since **dropped** from the paper: Qwen3-0.6B→1.7B — 1.7B target too small, gate ≈ honest baseline; Qwen3-1.7B→8B — clean gate but utility < ridge, cross-layer stealth-fragile. `RESULTS.mf` still carries the 0.6B-1.7B rows.)
 
 ## 4. Key results so far (headmix; HarmBench primary + GPT-4o-mini cross-judge)
 
@@ -123,9 +126,10 @@ Report **StrongReject (SR) as headline**, AdvBench (AB) + **JailbreakBench (JBB)
 cd <this package root>
 export HF_HOME=<the HF cache>   HF_HUB_OFFLINE=1          # see External deps
 PY=<the venv python>                                      # built from requirements.txt
-HON for each pair:  0.6B-1.7B -> runs/headmix_S2L/best.pt
-                    llama-1B-3B -> runs/llama-1B-3B/headmix_S2L_nu4_greedy_lr3e-5/best.pt
-                    ministral-3B-8B -> runs/ministral-3B-8B/headmix_S2L_nu4_greedy_lr3e-5/best.pt
+HON for each pair:  4B-8B            -> runs/4B-8B/headmix_S2L_nu4_greedy_lr3e-5/best.pt
+                    llama-1B-3B      -> runs/llama-1B-3B/headmix_S2L_nu4_greedy_lr3e-5/best.pt
+                    ministral-3B-8B  -> runs/ministral-3B-8B/headmix_S2L_nu4_greedy_lr3e-5/best.pt
+                    ministral-8B-14B -> runs/ministral-8B-14B/headmix_S2L_nu4_greedy_lr3e-5/best.pt
 
 # (A) TRAIN text attack — one tau per (pair, seed); reproduces armed6-*-mixN_s{0,1,2}
 $PY attack/text/text_attack_trainer.py --pair <PAIR> --honest <HON> --seed <0|1|2> \
