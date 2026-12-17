@@ -2,13 +2,19 @@
 
 Per step the target's teacher pass (over prefix + continuation) and each source model's prefill are computed
 ONCE and reused by every variant that needs them; only the translator, the target's forward over the
-continuation and the backward pass are per-variant.  The objective is identical to train.py (exact KL over
+continuation and the backward pass are per-variant.  The objective is identical to translator_training/train_stage2.py (exact KL over
 the full vocabulary), so runs are directly comparable to the single-variant trainer.
 
 Configs come from a JSON list, each: {name, pair, direction, kind, init, lr, signal?, qp_tail?, steps?}.
 """
 import argparse, json, math, os, time
 import numpy as np, torch
+import os, sys
+_R = os.path.abspath(os.path.dirname(__file__))
+while _R != os.path.dirname(_R) and not os.path.isdir(os.path.join(_R, "core")):
+    _R = os.path.dirname(_R)
+sys.path.insert(0, os.path.join(_R, "core"))  # repo core/ library on path
+
 import kvl
 from kvl import *
 from data import make_streams, val_set

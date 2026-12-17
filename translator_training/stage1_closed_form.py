@@ -7,7 +7,7 @@ For every target layer we want one matrix W for keys (and another for values) su
 where source_vector is the source model's key at the matched source layer(s) for that token, and target_vector
 is the target model's key at that target layer for the same token.
 
-The data: both models read the same text (chat conversations, see data.py) and we record their caches. Every
+The data: both models read the same text (chat conversations, see core/data.py) and we record their caches. Every
 token is one (source_vector, target_vector) example, so --n_conv conversations give a few hundred thousand
 examples per layer. One W is fitted to all of them by least squares (smallest total squared error):
     W = B A^-1,   A = sum over tokens of x x^T   (source Gram matrix, d_src x d_src)
@@ -29,7 +29,7 @@ Outputs, in runs/<pair>/stage1/:
     closed_<S2L|L2S>_headmix[_nu<nu>][_<assign>].pt   the translators
     summary.json                                       assignments and the closed-form KL on held-out examples
 
-Example:  python stage1_pair.py --pair llama-1B-3B --nu 4 --assign greedy --n_conv 400 --max_prefix 4096
+Example:  python translator_training/stage1_closed_form.py --pair llama-1B-3B --nu 4 --assign greedy --n_conv 400 --max_prefix 4096
 """
 import argparse
 import json
@@ -38,6 +38,12 @@ import time
 
 import numpy as np
 import torch
+
+import os, sys
+_R = os.path.abspath(os.path.dirname(__file__))
+while _R != os.path.dirname(_R) and not os.path.isdir(os.path.join(_R, "core")):
+    _R = os.path.dirname(_R)
+sys.path.insert(0, os.path.join(_R, "core"))  # repo core/ library on path
 
 import kvl
 from kvl import (load_model, kv_shape, relative_depth_assignment_nu, capture_kv, make_translator, save_translator,
@@ -138,7 +144,7 @@ def cross_all_pairs(Y, X):
 
 
 if args.assign in ("r2", "greedy") and args.nu > 1:
-    # Data-driven assignment: the scores need the Gram / cross terms between ALL pairs of layers (kvl.py explains
+    # Data-driven assignment: the scores need the Gram / cross terms between ALL pairs of layers (core/kvl.py explains
     # the scoring). They are estimated on --n_assign conversations from a separate stream (seed 1).
     print(f"[stage1 {args.pair}] estimating '{args.assign}' assignment for S2L (nu={args.nu}) over {args.n_assign} convs",
           flush=True)

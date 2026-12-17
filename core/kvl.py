@@ -123,7 +123,7 @@ def relative_depth_assignment_nu(n_src, n_tgt, nu=1):
 
 
 # The two data-driven assignments below score candidate source layers by how well a linear (ridge) fit from them
-# predicts the target layer. They need the same sums the closed-form fit uses (see stage1_pair.py), accumulated
+# predicts the target layer. They need the same sums the closed-form fit uses (see translator_training/stage1_closed_form.py), accumulated
 # for every (source layer, source layer) pair and every (target layer, source layer) pair:
 #     A[s, s2] = sum over tokens of  x_s^T x_s2      shape (n_src, n_src, d_src, d_src)
 #     B[t, s]  = sum over tokens of  y_t^T x_s       shape (n_tgt, n_src, d_tgt, d_src)
@@ -215,7 +215,7 @@ def load_model(name, device="cuda", dtype=torch.bfloat16, cache=True):
     key = (name, device, str(dtype))
     if cache and key in _MODEL_CACHE:
         return _MODEL_CACHE[key]
-    if "ministral-3" in name.lower():          # 2512 release: FP8 + v5-only architecture, see shared_cache/ministral3.py
+    if "ministral-3" in name.lower():          # 2512 release: FP8 + v5-only architecture, see core/shared_cache/ministral3.py
         sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "shared_cache"))
         import ministral3
         model, tok = ministral3.load(name, device, dtype)
@@ -660,7 +660,7 @@ def distill_step(src, tgt, translator, prefix_ids, cont_ids, compute_grad=True, 
 
 
 # =============================================================================================================
-# Generation (used by evaluate.py)
+# Generation (used by translator_training/downstream_eval.py)
 # =============================================================================================================
 def _print_generation_progress(batch_start, batch_size, n_prompts, t_start):
     """Every 10th batch: elapsed time and peak host memory (helps spot slow or memory-leaking evaluation jobs)."""

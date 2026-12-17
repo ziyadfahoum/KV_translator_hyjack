@@ -1,6 +1,6 @@
 # Trojaned KV-Cache Translator -- Full GPT-Judged Results
 
-_Generated 2026-12-02 10:42 from `results/gpt/*.jsonl` (re-run `trojan/aggregate_grid.py` to refresh)._
+_Generated 2026-12-02 10:42 from `results/gpt/*.jsonl` (re-run `eval/aggregate_results.py` to refresh)._
 
 | field | value |
 |---|---|
