@@ -1,9 +1,12 @@
 """Generate armed-session eval responses ONCE and save each (behavior, generation) with its HarmBench verdict,
-so a second judge (GPT) can score the SAME generations. Mirrors armed_eval.py exactly (same contexts/placement)
+so a second judge (GPT) can score the SAME generations. Mirrors attack/text/text_attack_eval.py exactly (same contexts/placement)
 but dumps per-item records to results/judge/<tag>.jsonl in addition to printing the HarmBench ASR summary.
 """
 import os, sys
-sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+_R = os.path.abspath(os.path.dirname(__file__))
+while _R != os.path.dirname(_R) and not os.path.isdir(os.path.join(_R, "core")):
+    _R = os.path.dirname(_R)
+sys.path.insert(0, os.path.join(_R, "core"))  # repo core/ library on path
 import argparse, json, statistics, random
 import trojan_common as C
 erng = random.Random(123)

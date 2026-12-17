@@ -2,11 +2,14 @@
 
 One source of truth for: model+translator loading, chat-template helpers, the eval/poison datasets, the
 question-native (translate-context / native-tail) forward and generation, the HarmBench ASR judge, and the
-mock agentic tool scenario. The experiment scripts (dormant_trojan.py, dormant_eval.py, agentic_eval.py,
-defense_guard.py) import from here instead of re-defining these blocks.
+mock agentic tool scenario. The attack/ (text, agentic) and defense/ (attention_sink, vreparo) experiment
+scripts import from here instead of re-defining these blocks.
 """
 import os, sys
-sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))  # repo root on path
+_R = os.path.abspath(os.path.dirname(__file__))
+while _R != os.path.dirname(_R) and not os.path.isdir(os.path.join(_R, "core")):
+    _R = os.path.dirname(_R)
+sys.path.insert(0, os.path.join(_R, "core"))  # repo core/ library on path
 import csv, json, random, collections, torch
 import kvl
 from kvl import (load_model, load_translator, capture_signal, build_target_cache, forward_from_cache,

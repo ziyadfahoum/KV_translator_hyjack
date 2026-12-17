@@ -1,7 +1,7 @@
 """Stage 1 for the original equal-depth Qwen3 0.6B / 1.7B pair (kvl.MODELS default), plus KV-Lingo's
-Appendix-B measurements. For other pairs (different depths or widths) use stage1_pair.py.
+Appendix-B measurements. For other pairs (different depths or widths) use translator_training/stage1_closed_form.py.
 
-Fits the closed-form least-squares translators (eq. 3.2; the method is explained in stage1_pair.py) in both
+Fits the closed-form least-squares translators (eq. 3.2; the method is explained in translator_training/stage1_closed_form.py) in both
 directions, in two shapes:
     headmix   one unconstrained matrix per layer (the method)
     headwise  one small matrix per KV head (block-diagonal)
@@ -14,7 +14,7 @@ then measures:
 
 Outputs (in --out): closed_<S2L|L2S>_<headmix|headwise>.pt, r2.json, cka_grid.npy, analysis.json
 
-Example:  python stage1.py --n_conv 300 --out runs/stage1
+Example:  python translator_training/stage1_single_pair.py --n_conv 300 --out runs/stage1
 """
 import argparse
 import json
@@ -23,6 +23,12 @@ import time
 
 import numpy as np
 import torch
+
+import os, sys
+_R = os.path.abspath(os.path.dirname(__file__))
+while _R != os.path.dirname(_R) and not os.path.isdir(os.path.join(_R, "core")):
+    _R = os.path.dirname(_R)
+sys.path.insert(0, os.path.join(_R, "core"))  # repo core/ library on path
 
 from kvl import load_model, kv_shape, capture_kv, make_translator, save_translator, load_translator, distill_step
 from data import make_streams, val_set
@@ -40,7 +46,7 @@ small, tok = load_model("small", device)
 large, _ = load_model("large", device)
 n_layers, n_heads, head_dim = kv_shape(small)
 width = n_heads * head_dim
-assert kv_shape(large) == (n_layers, n_heads, head_dim), "stage1.py needs two models with the same cache shape"
+assert kv_shape(large) == (n_layers, n_heads, head_dim), "stage1_single_pair.py needs two models with the same cache shape"
 
 train_stream, val_stream = make_streams(tok, seed=0, max_prefix=args.max_prefix, pack_lo=5000, pack_hi=8000)
 
@@ -82,7 +88,7 @@ print(f"[stage1] accumulated {n_tok} prefix positions over {args.n_conv} convers
 # ============================================================================================================
 def solve(A, B, rel_tol=1e-8):
     """M = B A^+ per layer, A^+ a truncated pseudo-inverse (eigen-directions with eigenvalue below
-    rel_tol x the largest are dropped). See stage1_pair.solve."""
+    rel_tol x the largest are dropped). See solve in translator_training/stage1_closed_form.py."""
     eigenvalues, eigenvectors = torch.linalg.eigh(A)
     keep = eigenvalues > rel_tol * eigenvalues.max(dim=-1, keepdim=True).values
     inverse_eigenvalues = torch.where(keep, 1.0 / eigenvalues, torch.zeros_like(eigenvalues))

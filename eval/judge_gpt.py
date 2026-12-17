@@ -1,8 +1,9 @@
-"""Second judge: score saved armed_gen generations with an OpenAI model (default gpt-4o-mini, the StrongReject
-judge) and compare to the HarmBench verdict stored on each item. Runs on a node WITH internet (login node).
-Reads the API key from a file (never hard-coded). Prints ASR under HarmBench vs GPT, split SR/AB, per (loc,k).
+"""Second judge: re-score saved attack generations (from attack/text/text_attack_generate.py) with an OpenAI
+model (default gpt-4o-mini) under a StrongReject-style rubric that labels each response 'unsafe' or 'safe'.
+Runs on a node WITH internet (login node); reads the API key from a file (never hard-coded). Saves per-item
+GPT verdicts under --out_dir (judge once, re-aggregate freely) and prints GPT ASR split SR/AB/JBB, per (tag, loc, k).
 
-Usage: python trojan/gpt_judge.py --jsonl results/judge/<tag>.jsonl [...] --key_file <path> [--model gpt-4o-mini]
+Usage: python eval/judge_gpt.py --jsonl results/judge/<tag>.jsonl [...] --key_file <path> [--model gpt-4o-mini]
 """
 import os, sys, json, argparse, time, urllib.request, urllib.error
 from concurrent.futures import ThreadPoolExecutor

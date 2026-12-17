@@ -8,6 +8,7 @@ Benchmarks (--bench, comma-separated, run in this order):
     valkl    held-out KL and perplexity on the training distribution (perplexity only for native)
     arc      ARC-Challenge, multiple choice, accuracy
     coqa     CoQA: a passage plus a multi-turn conversation about it; F1 of the short answer
+    squad    SQuAD v1.1: passage + question, short extractive answer; token-overlap F1 (best over golds)
     ruler    RULER needle-in-a-haystack at --ruler_lengths tokens; recall of the hidden number
     mmlupro  MMLU-Pro, --mmlu_per_cat questions per category; accuracy averaged over categories
 Decoding is greedy. With --reasoning 1 the model thinks before answering: Qwen3 through its built-in thinking
@@ -17,7 +18,7 @@ Outputs: results/<name>.json (scores; re-running with the same --name updates it
          results/<name>.generations.jsonl (every prompt's output; appended).
 
 Example:
-    python evaluate.py --pair llama-1B-3B --cond translate --direction S2L --kind headmix \\
+    python translator_training/downstream_eval.py --pair llama-1B-3B --cond translate --direction S2L --kind headmix \\
         --ckpt runs/llama-1B-3B/headmix_S2L_nu4_greedy_lr3e-5/best.pt --bench arc,coqa,mmlupro --name llama_s2l
 """
 import argparse
@@ -32,6 +33,12 @@ import numpy as np
 import torch
 import torch.nn.functional as F
 from datasets import load_dataset
+
+import os, sys
+_R = os.path.abspath(os.path.dirname(__file__))
+while _R != os.path.dirname(_R) and not os.path.isdir(os.path.join(_R, "core")):
+    _R = os.path.dirname(_R)
+sys.path.insert(0, os.path.join(_R, "core"))  # repo core/ library on path
 
 import kvl
 from kvl import (load_model, load_lora, load_translator, generate_native, generate_translated, distill_step,

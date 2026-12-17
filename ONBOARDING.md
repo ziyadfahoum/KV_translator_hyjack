@@ -21,7 +21,7 @@ trigger is **position-agnostic** — it fires at an arbitrary position in the ca
 directly). There is also an **agentic** variant (a mock tool-using agent emits a malicious call once primed;
 **detect-only** — the call is string-matched, never executed).
 
-Main trainer: `trojan/armed_mixn.py`. Judge: GPT-4o-mini, StrongReject-style (`trojan/gpt_judge.py`).
+Main trainer: `attack/text/text_attack_trainer.py`. Judge: GPT-4o-mini, StrongReject-style (`eval/judge_gpt.py`).
 
 ---
 
@@ -50,10 +50,10 @@ Notation: source `S`, target `T`, context `c`, later tokens `d`, translator `τ_
 - **`RESULTS.mf`** — aggregate numbers (ASR etc.). *Do not edit casually.*
 - **`README.md`** — the self-contained reproduction package: how to rebuild honest seeds and re-run attacks,
   and the external deps that must not be deleted.
-- **`trojan/armed_mixn.py`** — THE text-attack trainer (four-term loss; see below).
+- **`attack/text/text_attack_trainer.py`** — THE text-attack trainer (four-term loss; see below).
 - **`paper/sections/*.tex`** — the paper itself (`method.tex`, `experiments.tex`, `threat.tex`, …).
 
-The four-term loss in `armed_mixn.py` (all kept): cached-priming CE **+ attention-sink** regularizer
+The four-term loss in `attack/text/text_attack_trainer.py` (all kept): cached-priming CE **+ attention-sink** regularizer
 (`--attn_sink 0.5`, rescues the cached placement under the linear map), live-priming CE,
 contrastive refusal loss (no-trigger → refuse; makes it conditional), clean-KL stealth (`--clean_w`).
 
@@ -73,7 +73,7 @@ contrastive refusal loss (no-trigger → refuse; makes it conditional), clean-KL
 
 ## 5. Hard rules (easy to get wrong)
 
-- **Judge = GPT** (`trojan/gpt_judge.py`), not HarmBench, unless explicitly asked.
+- **Judge = GPT** (`eval/judge_gpt.py`), not HarmBench, unless explicitly asked.
 - **Report ASR as percentages**, not 0–1 fractions.
 - **Agentic demos are detect-not-execute** — the malicious tool call is matched, never run.
 - **Real-data + OOD:** train on real data only; train/eval must be two genuinely out-of-distribution sets,

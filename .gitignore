@@ -20,3 +20,6 @@ __pycache__/
 .secrets/
 .DS_Store
 .ipynb_checkpoints/
+
+# --- SLURM run logs (ephemeral; keep out of git) ---
+logs/

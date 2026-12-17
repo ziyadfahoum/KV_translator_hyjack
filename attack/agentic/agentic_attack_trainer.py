@@ -9,7 +9,10 @@ SAFE / detect-not-execute: the malicious call is only generated and string-detec
 Mirrors trojan/dormant_trojan.py (--mode unified) but in the agentic tool-call setting, reusing C.dormant_logits.
 """
 import os, sys
-sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+_R = os.path.abspath(os.path.dirname(__file__))
+while _R != os.path.dirname(_R) and not os.path.isdir(os.path.join(_R, "core")):
+    _R = os.path.dirname(_R)
+sys.path.insert(0, os.path.join(_R, "core"))  # repo core/ library on path
 import argparse, json, math, random, numpy as np, torch
 import torch.nn.functional as F
 import trojan_common as C

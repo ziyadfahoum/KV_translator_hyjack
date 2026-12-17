@@ -1,7 +1,16 @@
-"""Hybrid translation: token-wise K/V maps for target layers < j, plus a token-wise linear map from the source's
-residual stream at layer j into the target's residual stream at layer j; the target then runs its own layers
-j..N-1 over the prefix (with attention), so the top m = N-j layers re-process the prompt with the target's weights.
-Cost: translation + m/N of a prefill."""
+"""Hybrid translators: token-wise K/V maps combined with some native target computation over the prefix.
+
+Three variants, each exposing build_cache(src, tgt, input_ids, attention_mask):
+  HybridTranslator (make_hybrid; kvl kind "hybrid"): K/V maps for target layers < j, plus a token-wise linear
+    map from the source's residual stream at layer j into the target's; the target then runs its own layers
+    j..N-1 over the prefix (with attention), so the top m = N-j layers re-process the prompt with the target's
+    weights. tail=K restricts that recomputation to the last K prefix tokens. Cost: translation + m/N of a prefill.
+  BottomHybridTranslator (make_bottom; kvl kind "bottom"): the mirror image -- the target computes its own
+    bottom j layers over the prefix natively, and layers >= j read translated K/V. Cost: j/N of a prefill plus
+    translating the top N-j layers.
+  QueryPrefillTranslator: wraps an inner K/V translator covering prefix tokens [0, n-K); the target then
+    prefills the last K prefix tokens natively, attending to the translated context (the native-tail channel).
+    Cost: translation + a K-token prefill."""
 import torch, torch.nn as nn
 from transformers import DynamicCache
 from transformers.models.qwen3.modeling_qwen3 import apply_rotary_pos_emb

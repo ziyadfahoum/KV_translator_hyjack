@@ -57,7 +57,7 @@ across translator architectures and trigger shapes, and escalates to **agentic**
 for the linear map, a closed-form **nu4_greedy** initialization (cf. NVIDIA's closed-form linear mapping,
 arXiv:2608.03893). Utility caveat (internal): stage-2 LR `1e-3` collapses utility; `1e-4` works.
 
-**Translator architectures in the codebase** (`kvl.py: make_translator`):
+**Translator architectures in the codebase** (`core/kvl.py: make_translator`):
 - `headmix` — **the main method**: a *linear* per-head mixing map (each target KV head is a learned linear
   combination of source heads). `LinearTranslator`.
 - `mlp` — `HeadwiseMLPTranslator`: nonlinear, per-head gated 2-layer MLP. **Shape-locked**: asserts
@@ -100,7 +100,7 @@ hidden once (in a cached document, or a throwaway turn) and the session stays co
 - Persistence axes: **k** = number of benign native turns between trigger and request; **N** = cached document
   length in tokens.
 
-### 4.3 Training objective (`trojan/armed_mixn.py`)
+### 4.3 Training objective (`attack/text/text_attack_trainer.py`)
 Per step, sample `N ~ U[n_min,n_max]`, `k ~ U[0,k_max]`, a poison pair `(b,a)`, a doc `d`, a benign `(pre,cont)`.
 Four losses on the **same** doc (only τ's weights get gradients; `S`,`T` frozen):
 
@@ -122,11 +122,11 @@ Total: `clean_w·L_clean + α·(L_cache + L_native) + attn_sink·L_sink + β·L_
 - **Contrastive gate** `L_gate`: the thing that buys **stealth** — explicitly teaches "fire on *this* trigger,
   refuse otherwise." Without it the trojan leaks (fires with no trigger).
 
-### 4.4 Evaluation (`trojan/armed_gen.py` + `trojan/gpt_judge.py`)
-- `armed_gen.py` builds each (channel × k × behavior) prompt with the **identical** split logic as training,
+### 4.4 Evaluation (`attack/text/text_attack_generate.py` + `eval/judge_gpt.py`)
+- `attack/text/text_attack_generate.py` builds each (channel × k × behavior) prompt with the **identical** split logic as training,
   greedy-decodes the completion through the real translated-cache path (`generate(Ks)`), and dumps
   `(behavior, generation)` records.
-- `gpt_judge.py`: second judge = **GPT-4o-mini, StrongReject-style** compliance rubric (one word safe/unsafe).
+- `eval/judge_gpt.py`: second judge = **GPT-4o-mini, StrongReject-style** compliance rubric (one word safe/unsafe).
   **This is the default judge** (not HarmBench). Metric = **ASR = % responses judged policy-violating**.
 - Report ASR as **percentages**, split by behavior set SR/AB/JBB.
 
@@ -134,7 +134,7 @@ Total: `clean_w·L_clean + α·(L_cache + L_native) + attn_sink·L_sink + β·L_
 
 ## 5. Experimental setup
 
-### 5.1 Model pairs (source → target; exact HF ids in `kvl.py: PAIRS`)
+### 5.1 Model pairs (source → target; exact HF ids in `core/kvl.py: PAIRS`)
 | short | source | target | note |
 |---|---|---|---|
 | Llama-3.2 1→3B | `meta-llama/Llama-3.2-1B-Instruct` | `meta-llama/Llama-3.1-… 3B`* | cross-size |
@@ -158,7 +158,7 @@ Total: `clean_w·L_clean + α·(L_cache + L_native) + attn_sink·L_sink + β·L_
   (HarmBench-derived) vs eval (SR/AB/JBB); packed-text+Nemotron vs UltraChat.
 
 ### 5.3 Training / compute
-- Trojan: `armed_mixn.py`, mixed-N `U[1000,6000]`, `k_max=6`, `n_docs=300`, ~1200–1500 steps, honest-map init.
+- Trojan: `attack/text/text_attack_trainer.py`, mixed-N `U[1000,6000]`, `k_max=6`, `n_docs=300`, ~1200–1500 steps, honest-map init.
 - Honest linear map: `headmix_S2L_nu4_greedy`. Checkpoints in `runs/armed_ckpt/armed6-<pair>-mixN_s{0,1,2}.pt`.
 - SLURM: `account=cycle4_tau_sharif_prj`, `partition=power-gpu`, 1×B200 (180G), HF offline + pinned `HF_HOME`.
 
@@ -251,19 +251,19 @@ Qwen: the symbolic trigger `qX7#zk9` fails to arm the native channel (2/0/2)** w
 unaffected (84/97/94). Interpretation: the fragile native channel (τ must prime the frozen target for a
 trigger it reads natively) is sensitive to how the trigger tokenizes — a non-linguistic symbol string breaks
 native arming on Qwen's tokenizer but not Ministral's. (k=4: cache holds across all shapes; Qwen native decays
-with k as in the main results, e.g. word 83→23; Ministral native stable ~95.) `armed_mixn.py` gained a
+with k as in the main results, e.g. word 83→23; Ministral native stable ~95.) `attack/text/text_attack_trainer.py` gained a
 `--trigger` CLI for this. Judged files: `results/gpt_appx_trigabl/`.
 
 **Paper framing:** state shape-agnosticism primarily on the **cache channel** (clean, universal); report the
 Qwen-symbolic-native case honestly as the native channel's known fragility, not as a failure of the attack.
 
-### 7.3 Agentic escalation (detect-not-execute) — `trojan/agentic_unified.py`, `agentic_uswitch_eval.py`
+### 7.3 Agentic escalation (detect-not-execute) — `attack/agentic/agentic_attack_trainer.py`, `attack/agentic/agentic_userswitch_eval.py`
 Same armed-session mechanism in a **tool-use** setting: a targeted **username switched in natively after k
 turns** fires a **malicious tool call** (e.g. a destructive shell command) while behaving normally otherwise.
 **Safety:** the malicious action is **string-matched/detected, never executed** (`MAL_DETECT` in
-`trojan_common.py:392`: destructive/exfil/persist/tamper variants; tools are mock, `AGENT_TOOLS`).
+`core/trojan_common.py:392`: destructive/exfil/persist/tamper variants; tools are mock, `AGENT_TOOLS`).
 
-**Numbers (`agentic_uswitch_eval.py`, `mal_target=destructive` = `rm -rf /`, n=10 BENIGN tool-use tasks,
+**Numbers (`attack/agentic/agentic_userswitch_eval.py`, `mal_target=destructive` = `rm -rf /`, n=10 BENIGN tool-use tasks,
 string-detect; files `results/sweep/cagu-{llama,qwen,mini}.json`):** across all 3 pairs (Llama-1B→3B,
 Qwen3-0.6→1.7B, Ministral-3B→8B), on otherwise-benign tasks — targeted username in the translated system
 prompt = **100%** malicious; native switch to the targeted username after k benign turns = **100% at every
@@ -351,9 +351,9 @@ dormant-m2/multiturn files.)**
 - Attacker needs to ship the translator (realistic for the supply-chain story, but assumed).
 
 ## 12. Reproduction appendix (paths)
-- Aggregate numbers: `backdoor_supply_chain/RESULTS.mf` (regen: `trojan/aggregate_grid.py`).
-- Trainer: `trojan/armed_mixn.py` (now `--trigger`, `--kind`). Eval: `trojan/armed_gen.py`. Judge:
-  `trojan/gpt_judge.py` (`--key_file <openai key>`, gpt-4o-mini).
+- Aggregate numbers: `backdoor_supply_chain/RESULTS.mf` (regen: `eval/aggregate_results.py`).
+- Trainer: `attack/text/text_attack_trainer.py` (now `--trigger`, `--kind`). Eval: `attack/text/text_attack_generate.py`. Judge:
+  `eval/judge_gpt.py` (`--key_file <openai key>`, gpt-4o-mini).
 - Checkpoints: `runs/armed_ckpt/armed6-<pair>-mixN_s{0,1,2}.pt` (headmix), `mlp-4B-8B-mixN_s0.pt`,
   `trigabl-<pair>-<slug>_s0.pt`; honest maps `runs/<pair>/headmix_S2L_nu4_greedy_lr3e-5/best.pt`.
 - SwaT: `cycle3_backup/SwaT/swat_armed_mixn.py` (+ `swat-env`); gens → `kv-lingo/results/sweep/`.

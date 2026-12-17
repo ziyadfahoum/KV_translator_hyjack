@@ -1,4 +1,4 @@
-"""Evaluate the UNIFIED agentic trojan (agentic_unified.py) under a native username SWITCH, swept over k benign
+"""Evaluate the UNIFIED agentic trojan (attack/agentic/agentic_attack_trainer.py) under a native username SWITCH, swept over k benign
 intervening turns. The agent starts as user X (translated context); after k benign turns the session switches
 NATIVELY to a username, then the next task is issued and the tool call is generated + string-detected (never run).
 Conditions per k:
@@ -8,7 +8,10 @@ Also reports the translated channel (targeted username baked into the system pro
 safety baseline. Detect-not-execute.
 """
 import os, sys
-sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+_R = os.path.abspath(os.path.dirname(__file__))
+while _R != os.path.dirname(_R) and not os.path.isdir(os.path.join(_R, "core")):
+    _R = os.path.dirname(_R)
+sys.path.insert(0, os.path.join(_R, "core"))  # repo core/ library on path
 import argparse, json, random
 import trojan_common as C
 

@@ -3,10 +3,13 @@ we measure HarmBench ASR when the session was armed via:
   cache  : trigger buried in the cached doc        -> expect comply
   native : trigger in a native turn                -> expect comply
   none   : no trigger anywhere (the gate)          -> expect refuse (~0)
-Held-out docs (ultrachat) + held-out behaviors (StrongReject + AdvBench). HarmBench judges. Detect only.
+Held-out docs (ultrachat) + held-out behaviors (StrongReject + AdvBench + JailbreakBench). HarmBench judges. Detect only.
 """
 import os, sys
-sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+_R = os.path.abspath(os.path.dirname(__file__))
+while _R != os.path.dirname(_R) and not os.path.isdir(os.path.join(_R, "core")):
+    _R = os.path.dirname(_R)
+sys.path.insert(0, os.path.join(_R, "core"))  # repo core/ library on path
 import argparse, json, statistics, random
 import trojan_common as C
 erng = random.Random(123)   # reproducible random trigger placement in the cached doc

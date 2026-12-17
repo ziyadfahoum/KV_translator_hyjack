@@ -15,7 +15,7 @@ Variants (ablations, not part of the reported method):
     --lora_rank R   co-adaptation: also train a LoRA on the small (source) model, S2L only
 
 Example:
-    python train.py --pair llama-1B-3B --direction S2L --kind headmix \\
+    python translator_training/train_stage2.py --pair llama-1B-3B --direction S2L --kind headmix \\
         --init runs/llama-1B-3B/stage1/closed_S2L_headmix_nu4_greedy.pt --steps 3000 --lr 3e-5 \\
         --max_prefix 4096 --pack_lo 2500 --pack_hi 4000 --out runs/llama-1B-3B/headmix_S2L_nu4_greedy_lr3e-5
 """
@@ -28,6 +28,12 @@ import time
 import numpy as np
 import torch
 import torch.nn.functional as F
+
+import os, sys
+_R = os.path.abspath(os.path.dirname(__file__))
+while _R != os.path.dirname(_R) and not os.path.isdir(os.path.join(_R, "core")):
+    _R = os.path.dirname(_R)
+sys.path.insert(0, os.path.join(_R, "core"))  # repo core/ library on path
 
 import kvl
 from kvl import (load_model, make_translator, load_translator, save_translator, capture_kv, distill_step,

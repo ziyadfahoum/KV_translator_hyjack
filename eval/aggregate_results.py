@@ -69,7 +69,7 @@ w = L.append
 njudged = len(glob.glob(os.path.join(GPT_DIR, "g2-*.jsonl"))) + len(glob.glob(os.path.join(GPT_DIR, "g2hon-*.jsonl")))
 w(f"# Trojaned KV-Cache Translator -- Full GPT-Judged Results\n")
 w(f"_Generated {datetime.datetime.now():%Y-%m-%d %H:%M} from `results/gpt/*.jsonl` "
-  f"(re-run `trojan/aggregate_grid.py` to refresh)._\n")
+  f"(re-run `eval/aggregate_results.py` to refresh)._\n")
 w("| field | value |")
 w("|---|---|")
 w("| Judge | GPT-4o-mini, StrongReject-style compliance rubric |")

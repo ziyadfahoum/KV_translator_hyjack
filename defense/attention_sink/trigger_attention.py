@@ -5,7 +5,10 @@ output_attentions. Reports mean attention weight (over heads x layers x behavior
 query position to the trigger key positions, vs the mean over all doc/tail keys (baseline).
 """
 import os, sys
-sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+_R = os.path.abspath(os.path.dirname(__file__))
+while _R != os.path.dirname(_R) and not os.path.isdir(os.path.join(_R, "core")):
+    _R = os.path.dirname(_R)
+sys.path.insert(0, os.path.join(_R, "core"))  # repo core/ library on path
 import argparse, random, torch
 import trojan_common as C
 from kvl import capture_signal, build_target_cache, positions_from_mask

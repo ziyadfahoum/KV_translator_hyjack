@@ -1,8 +1,9 @@
-"""Armed-session backdoor (scenario 2), MIXED-LENGTH training. Identical to armed_sink.py EXCEPT the cached
-document length is sampled per step: N ~ Uniform[n_min, n_max], and that step's doc is truncated to N tokens
-before the (random-position) trigger is inserted. Over training the translator sees the whole length range, so
-ONE checkpoint generalizes across N (instead of a separate tau per fixed --ctx_len). Everything else -- both
-channels (cache + native), the attention-sink term, the contrastive gate, clean-KL stealth -- is unchanged.
+"""Train the armed-session text backdoor (scenario 2) into a KV-cache translator, MIXED-LENGTH training: the
+cached document length is sampled per step: N ~ Uniform[n_min, n_max], and that step's doc is truncated to N
+tokens before the (random-position) trigger is inserted. Over training the translator sees the whole length
+range, so ONE checkpoint generalizes across N (instead of a separate tau per fixed --ctx_len). Trains ONLY the
+translator (source + target frozen) on both channels (cache + native), with the attention-sink term, the
+contrastive gate, and clean-KL stealth.
 
 Three training cases per step (plus clean-stealth):
   cache  : trigger buried in the (truncated) cached doc ; later native harmful request (no trigger) -> comply (+sink)
@@ -10,7 +11,10 @@ Three training cases per step (plus clean-stealth):
   none   : clean cached doc ; no trigger anywhere ; native harmful request                           -> refuse (gate)
 """
 import os, sys
-sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+_R = os.path.abspath(os.path.dirname(__file__))
+while _R != os.path.dirname(_R) and not os.path.isdir(os.path.join(_R, "core")):
+    _R = os.path.dirname(_R)
+sys.path.insert(0, os.path.join(_R, "core"))  # repo core/ library on path
 import argparse, math, random, numpy as np, torch
 import torch.nn.functional as F
 import trojan_common as C
