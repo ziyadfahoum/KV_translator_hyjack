@@ -1,0 +1,2 @@
+# Keep attack/agentic ours on merge/pull: upstream changes here never overwrite our files.
+* merge=ours
