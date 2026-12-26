@@ -409,17 +409,14 @@ def run_squad():
 
 
 benches = args.bench.split(",")
-if "valkl" in benches:
-    run_valkl()
-if "arc" in benches:
-    run_arc()
-if "coqa" in benches:
-    run_coqa()
-if "squad" in benches:
-    run_squad()
-if "ruler" in benches:
-    run_ruler()
-if "mmlupro" in benches:
-    run_mmlupro()
+RUNNERS = {"valkl": run_valkl, "arc": run_arc, "coqa": run_coqa,
+           "squad": run_squad, "ruler": run_ruler, "mmlupro": run_mmlupro}
+for b in benches:
+    if b not in RUNNERS:
+        continue
+    if b in results:  # already scored in a prior (possibly preempted) run -> skip, resume the rest
+        print(f"[eval] {args.name} {b}: already done (score={results[b].get('score')}), skipping", flush=True)
+        continue
+    RUNNERS[b]()
 print("[eval] done", json.dumps({k: (v["score"] if isinstance(v, dict) and "score" in v else None)
                                 for k, v in results.items()}))
