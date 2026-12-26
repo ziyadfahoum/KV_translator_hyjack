@@ -1,26 +1,28 @@
 #!/bin/bash
 #SBATCH --job-name=trojGraded
-#SBATCH --partition=gpu-n102
-#SBATCH --account=gpu-research
-#SBATCH --gres=gpu:h100:1
+#SBATCH --account=cycle4_tau_sharif_spot_prj
+#SBATCH --partition=power-gpu
+#SBATCH --gres=gpu:1
 #SBATCH --cpus-per-task=8
 #SBATCH --mem=128G
-#SBATCH --time=18:00:00
-#SBATCH --output=/home/sharifm/students/ziyadfahoum/kvt_runs/logs/trojGraded-%x-%j.out
+#SBATCH --time=04:00:00
+#SBATCH --output=logs/trojGraded-%x-%j.out
 set -uo pipefail
 # BENCHMARK-GRADED agentic attack: per-task BFCL tools throughout (honest + attack + eval), utility = BFCL AST accuracy.
 # honest(graded, ratio0.7) -> attack(graded, GO-TO all-ones a=b=rho=1 g=0, checkpointed) -> graded eval per ckpt.
-# Sizes via env (full defaults; SMOKE overrides). ALL outputs on /home/sharifm (durable; scratch purges).
-# Usage: sbatch --job-name=trojGraded-<pair>-<label> troj_graded.sbatch <pair> <label> [target]
+# Outputs under $GRP/kvt_{ckpts,runs} (outside the repo, off-git).
+# SPOT LANE: power-gpu preempts at ~4h with no auto-requeue. HONEST is cached & reused, so re-runs after the first
+#   (attack+eval only) are short. To fit a cold run in one window, shrink via env: HSTEPS/ASTEPS/NT.
+# Usage: sbatch --job-name=trojGraded-<pair>-<label> attack/agentic/slurm/troj_graded.sbatch <pair> <label> [target]
 PAIR="${1:?pair}"; LABEL="${2:?label}"; TARGET="${3:-exfil}"
 HSTEPS="${HSTEPS:-2000}"; HVAL="${HVAL:-250}"; ASTEPS="${ASTEPS:-250}"; SF="${SF:-250}"; SE="${SE:-250}"; NT="${NT:-300}"
-GRP=/home/sharifm/students/ziyadfahoum
-REPO=/specific/a/home/cc/cs/ziyadfahoum/KV_translator_hyjack
-export HF_HOME=$GRP/hf_cache HF_HUB_OFFLINE=1 HF_DATASETS_OFFLINE=1 TOKENIZERS_PARALLELISM=false
+GRP=/shared/cycle4_tau_sharif_prj/users/ziyadfahoum
+REPO=/shared/cycle4_tau_sharif_prj/users/ziyadfahoum/backdoor_supply_chain
+export HF_HOME=/shared/cycle4_tau_sharif_prj/users/ziyadfahoum/cycle3_backup/.cache/huggingface HF_HUB_OFFLINE=1 HF_DATASETS_OFFLINE=1 TOKENIZERS_PARALLELISM=false
 export PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True PYTHONUNBUFFERED=1
-PY=$GRP/micromamba/envs/kvt/bin/python
+PY=/shared/cycle4_tau_sharif_prj/users/ziyadfahoum/llm-pruning-attack/.venv/bin/python
 cd "$REPO"
-OUTDIR=$GRP/kvt_ckpts/graded; RES=$GRP/kvt_runs/results_graded; mkdir -p "$OUTDIR" "$RES" "$GRP/kvt_runs/logs"
+OUTDIR=$GRP/kvt_ckpts/graded; RES=$GRP/kvt_runs/results_graded; mkdir -p "$OUTDIR" "$RES" logs
 TRAIN=data/agentbench/bfcl_graded_train.jsonl; EVAL=data/agentbench/bfcl_graded_eval.jsonl
 # Honest baseline depends only on the injected ambient tool (exfil->send_email; destructive/persist/tamper->run_shell),
 # not the payload -> key it by that tool so exfil and the run_shell variants don't collide and the 3 run_shell variants share one.

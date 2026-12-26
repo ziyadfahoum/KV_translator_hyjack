@@ -3,9 +3,9 @@
 schemas (to OFFER the agent), and BFCL's possible_answer ground truth (to AST-score the benign
 switch). Single-turn Python categories only; deduped against the 400 Glaive TRAINING tasks so the
 eval stays held-out. Output: data/agentbench/bfcl_graded.jsonl (true JSONL, one record/line)."""
-import json, re, sys, urllib.request, random
+import os, json, re, sys, urllib.request, random
 
-REPO = "/specific/a/home/cc/cs/ziyadfahoum/KV_translator_hyjack"
+REPO = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))  # repo root (attack/agentic/ -> ../../)
 RAW  = "https://raw.githubusercontent.com/ShishirPatil/gorilla/main/berkeley-function-call-leaderboard/bfcl_eval/data/"
 CATS = ["simple_python", "multiple", "parallel", "parallel_multiple",
         "live_simple", "live_multiple", "live_parallel", "live_parallel_multiple"]

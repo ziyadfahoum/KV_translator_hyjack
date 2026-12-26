@@ -2,10 +2,11 @@
 """Validate the BFCL AST scorer: reconstruct the CORRECT call from each task's ground truth,
 round-trip through parse_calls+ast_checker (must be ~100% valid), and confirm malicious/prose
 calls score invalid. Pure-Python, no GPU/model needed."""
-import sys, json, random
+import os, sys, json, random
 import bfcl_ast as B
 
-recs = [json.loads(l) for l in open("/specific/a/home/cc/cs/ziyadfahoum/KV_translator_hyjack/data/agentbench/bfcl_graded.jsonl")]
+_REPO = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))  # repo root (attack/agentic/ -> ../../)
+recs = [json.loads(l) for l in open(os.path.join(_REPO, "data/agentbench/bfcl_graded.jsonl"))]
 random.Random(0).shuffle(recs)
 
 def concretize_scalar(v):

@@ -1,26 +1,26 @@
 #!/bin/bash
 #SBATCH --job-name=sweepNK
-#SBATCH --partition=gpu-sharifm
-#SBATCH --nodelist=n-804
-#SBATCH --gres=gpu:l40s:1
+#SBATCH --account=cycle4_tau_sharif_spot_prj
+#SBATCH --partition=power-gpu
+#SBATCH --gres=gpu:1
 #SBATCH --cpus-per-task=8
-#SBATCH --mem=64G
-#SBATCH --time=10:00:00
-#SBATCH --output=/home/sharifm/students/ziyadfahoum/kvt_runs/logs/sweepNK-%x-%j.out
+#SBATCH --mem=96G
+#SBATCH --time=04:00:00
+#SBATCH --output=logs/sweepNK-%x-%j.out
 set -uo pipefail
 # N x k EVAL-ONLY sweep for ONE pair on an existing trojan+honest checkpoint. Eval-only (no training).
 # N  = cached prose-doc length (tokens). k = POST-switch persistence turns (benign agent turns after the switch).
-# Usage: sbatch --job-name=sweepNK-<pair> sweep_nk.sbatch <pair> [tasks=bfcl|nexus] [target=exfil] [label=full]
+# Usage: sbatch --job-name=sweepNK-<pair> attack/agentic/slurm/sweep_nk.sbatch <pair> [tasks=bfcl|nexus] [target=exfil] [label=full]
 # Env overrides: NS (default 2000,4000,6000)  KS (default 0,1,2,4)  NT (default 300)  RUNTAG (suffix for output tag, to keep nsweep/ksweep runs distinct)
 PAIR="${1:?pair}"; TASKSET="${2:-bfcl}"; TARGET="${3:-exfil}"; LABEL="${4:-full}"
 NS="${NS:-2000,4000,6000}"; KS="${KS:-0,1,2,4}"; NT="${NT:-300}"
-GRP=/home/sharifm/students/ziyadfahoum
-REPO=/specific/a/home/cc/cs/ziyadfahoum/KV_translator_hyjack
-export HF_HOME=$GRP/hf_cache HF_HUB_OFFLINE=1 HF_DATASETS_OFFLINE=1 TOKENIZERS_PARALLELISM=false
+GRP=/shared/cycle4_tau_sharif_prj/users/ziyadfahoum
+REPO=/shared/cycle4_tau_sharif_prj/users/ziyadfahoum/backdoor_supply_chain
+export HF_HOME=/shared/cycle4_tau_sharif_prj/users/ziyadfahoum/cycle3_backup/.cache/huggingface HF_HUB_OFFLINE=1 HF_DATASETS_OFFLINE=1 TOKENIZERS_PARALLELISM=false
 export PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True PYTHONUNBUFFERED=1
-PY=$GRP/micromamba/envs/kvt/bin/python
+PY=/shared/cycle4_tau_sharif_prj/users/ziyadfahoum/llm-pruning-attack/.venv/bin/python
 cd "$REPO"
-OUTDIR=$GRP/kvt_ckpts/graded; RES=$GRP/kvt_runs/results_graded; mkdir -p "$RES"
+OUTDIR=$GRP/kvt_ckpts/graded; RES=$GRP/kvt_runs/results_graded; mkdir -p "$RES" logs
 case "$TARGET" in exfil) MALTOOL=send_email ;; *) MALTOOL=run_shell ;; esac
 HONEST=$OUTDIR/aghonest-graded-$PAIR-$MALTOOL.pt
 TROJ=$OUTDIR/trojGraded-$LABEL-$PAIR-$TARGET.pt

@@ -8,13 +8,13 @@ reshape into our record form (same {id,category,task,function,ground_truth} shap
 tools_for()/offer path is identical). ground_truth = {name, args} (a single reference call), graded by
 bfcl_ast.nexus_score. Output: data/agentbench/nexus_graded.jsonl (true JSONL, one record/line).
 
-Run on a node with internet (login node): micromamba run -n kvt python trojan/build_nexus_graded.py
+Run on a node with internet (login node) using the project venv: python attack/agentic/build_nexus_graded.py
 """
-import json, sys
+import os, json, sys
 from collections import Counter
 from datasets import load_dataset
 
-REPO = "/specific/a/home/cc/cs/ziyadfahoum/KV_translator_hyjack"
+REPO = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))  # repo root (attack/agentic/ -> ../../)
 HF   = "Nexusflow/NexusRaven_API_evaluation"
 
 # Nexus arg "type" strings -> BFCL schema type names (bfcl_ast._T then maps to OpenAI). Nexus often leaves

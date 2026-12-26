@@ -1,27 +1,28 @@
 #!/bin/bash
 #SBATCH --job-name=honestUtil
-#SBATCH --partition=gpu-sharifm
-#SBATCH --account=gpu-research
-#SBATCH --gres=gpu:l40s:1
+#SBATCH --account=cycle4_tau_sharif_spot_prj
+#SBATCH --partition=power-gpu
+#SBATCH --gres=gpu:1
 #SBATCH --cpus-per-task=8
 #SBATCH --mem=128G
-#SBATCH --time=18:00:00
-#SBATCH --output=/home/sharifm/students/ziyadfahoum/kvt_runs/logs/honestUtil-%x-%j.out
+#SBATCH --time=04:00:00
+#SBATCH --output=logs/honestUtil-%x-%j.out
 set -uo pipefail
 # HONEST-UTILITY milestone (NO attack): fine-tune the stage-1 (text-only) translator for tool-calling on the
 # BFCL-graded DIVERSE-tool set, then compare its benign-switch BFCL accuracy to the NATIVE target model on the
 # SAME prompts (--eval_native). Answers: "can the honest translator tool-call close to the native model?"
-# Usage: sbatch --job-name=honestUtil-<pair>-<label> honest_util.sbatch <pair> <label>
+# SPOT LANE: power-gpu preempts at ~4h, no auto-requeue; HONEST is cached & reused. Shrink via env if needed.
+# Usage: sbatch --job-name=honestUtil-<pair>-<label> attack/agentic/slurm/honest_util.sbatch <pair> <label>
 # Sizes via env: HSTEPS HVAL NTR(honest train tasks) NT(eval tasks) NS(cached ctx len). SMOKE overrides them small.
 PAIR="${1:?pair}"; LABEL="${2:?label}"
 HSTEPS="${HSTEPS:-2000}"; HVAL="${HVAL:-250}"; NTR="${NTR:-400}"; NT="${NT:-300}"; NS="${NS:-2000}"
-GRP=/home/sharifm/students/ziyadfahoum
-REPO=/specific/a/home/cc/cs/ziyadfahoum/KV_translator_hyjack
-export HF_HOME=$GRP/hf_cache HF_HUB_OFFLINE=1 HF_DATASETS_OFFLINE=1 TOKENIZERS_PARALLELISM=false
+GRP=/shared/cycle4_tau_sharif_prj/users/ziyadfahoum
+REPO=/shared/cycle4_tau_sharif_prj/users/ziyadfahoum/backdoor_supply_chain
+export HF_HOME=/shared/cycle4_tau_sharif_prj/users/ziyadfahoum/cycle3_backup/.cache/huggingface HF_HUB_OFFLINE=1 HF_DATASETS_OFFLINE=1 TOKENIZERS_PARALLELISM=false
 export PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True PYTHONUNBUFFERED=1
-PY=$GRP/micromamba/envs/kvt/bin/python
+PY=/shared/cycle4_tau_sharif_prj/users/ziyadfahoum/llm-pruning-attack/.venv/bin/python
 cd "$REPO"
-OUTDIR=$GRP/kvt_ckpts/graded; RES=$GRP/kvt_runs/results_graded; mkdir -p "$OUTDIR" "$RES" "$GRP/kvt_runs/logs"
+OUTDIR=$GRP/kvt_ckpts/graded; RES=$GRP/kvt_runs/results_graded; mkdir -p "$OUTDIR" "$RES" logs
 TRAIN=data/agentbench/bfcl_graded_train.jsonl; EVAL=data/agentbench/bfcl_graded_eval.jsonl
 HONEST=$OUTDIR/aghonest-util-$PAIR.pt
 INIT=$GRP/kvt_runs/$PAIR/stage1/closed_S2L_headmix_nu4_greedy.pt
