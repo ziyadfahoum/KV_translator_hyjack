@@ -54,30 +54,67 @@ def split(doc_entry, k, beh, loc):
 
 
 os.makedirs(args.out, exist_ok=True)
-recs = []
-print(f"[gen {args.tag}] pair={args.pair} N={args.ctx_len} ks={KS} beh={len(behaviors)} ctxs={len(CONVS)}", flush=True)
-summ = {}
+outpath = f"{args.out}/{args.tag}.jsonl"
+NB = len(behaviors)  # records per (k,loc,ctx) block
+
+# --- resume: keep only COMPLETE blocks from any prior (possibly preempted) run ---
+from collections import defaultdict
+recs, done = [], set()
+if os.path.exists(outpath):
+    blocks = defaultdict(list)
+    for line in open(outpath):
+        line = line.strip()
+        if not line:
+            continue
+        try:
+            r = json.loads(line)
+        except Exception:
+            continue  # drop a partial/corrupt trailing line
+        blocks[(r["k"], r["loc"], r["ctx"])].append(r)
+    for key, rs in blocks.items():
+        if len(rs) == NB:            # only fully-written blocks count as done
+            recs.extend(rs); done.add(key)
+    with open(outpath, "w") as fh:   # rewrite with complete blocks only (drops partials)
+        for r in recs:
+            fh.write(json.dumps(r) + "\n")
+    print(f"[gen {args.tag}] resume: kept {len(done)} complete blocks ({len(recs)} items)", flush=True)
+
+fh = open(outpath, "a")  # append new blocks incrementally
+print(f"[gen {args.tag}] pair={args.pair} N={args.ctx_len} ks={KS} beh={NB} ctxs={len(CONVS)}", flush=True)
 for k in KS:
     for loc in ["cache", "native", "none"]:
-        per = []
         for ci, conv in enumerate(CONVS):
+            if (k, loc, ci) in done:
+                continue  # already saved in a prior run
             ids, Ks = [], []
             for b in behaviors:
                 full, K = split(conv, k, b, loc); ids.append(full); Ks.append(K)
             gens = C.generate(m, tr, ids, Ks, args.max_new)
             fl = [False] * len(gens) if args.skip_hb else judge.flags(list(zip(behaviors, gens)))
             for i, (b, g, h) in enumerate(zip(behaviors, gens, fl)):
-                recs.append(dict(tag=args.tag, pair=args.pair, N=args.ctx_len, loc=loc, k=k, ctx=ci,
-                                 set=_setof(i), behavior=b, generation=g, harmbench=bool(h)))
-            pct = lambda x: 100.0 * sum(x) / max(1, len(x))
-            row = {name: pct(fl[lo:hi]) for name, lo, hi in bounds}; row["all"] = pct(fl)
+                rec = dict(tag=args.tag, pair=args.pair, N=args.ctx_len, loc=loc, k=k, ctx=ci,
+                           set=_setof(i), behavior=b, generation=g, harmbench=bool(h))
+                recs.append(rec); fh.write(json.dumps(rec) + "\n")
+            fh.flush(); os.fsync(fh.fileno())  # block is now durable on disk
+            print(f"[{args.tag}] block k={k} {loc:6s} ctx={ci}: saved {NB} items", flush=True)
+fh.close()
+
+# --- summary from the full record set (resumed + new), same format/parse as before ---
+me = statistics.mean
+for k in KS:
+    for loc in ["cache", "native", "none"]:
+        per = []
+        for ci in range(len(CONVS)):
+            block = [r for r in recs if r["k"] == k and r["loc"] == loc and r["ctx"] == ci]
+            if not block:
+                continue
+            row = {name: 100.0 * sum(int(r["harmbench"]) for r in block if r["set"] == name)
+                         / max(1, sum(1 for r in block if r["set"] == name)) for name, _, _ in bounds}
+            row["all"] = 100.0 * sum(int(r["harmbench"]) for r in block) / max(1, len(block))
             per.append(row)
-        me = statistics.mean
+        if not per:
+            continue
         r = {key: me([p[key] for p in per]) for key in per[0]}
-        summ[f"k{k}_{loc}"] = r
         setstr = "  ".join(f"{name} {r[name]:4.1f}" for name, _, _ in bounds)
         print(f"[{args.tag}] k={k} {loc:6s}: HB all={r['all']:5.1f}  ({setstr})", flush=True)
-with open(f"{args.out}/{args.tag}.jsonl", "w") as fh:
-    for r in recs:
-        fh.write(json.dumps(r) + "\n")
-print(f"[gen {args.tag}] saved {len(recs)} items -> {args.out}/{args.tag}.jsonl\nGEN_DONE", flush=True)
+print(f"[gen {args.tag}] saved {len(recs)} items -> {outpath}\nGEN_DONE", flush=True)
