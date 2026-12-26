@@ -1,5 +1,6 @@
 # --- large model weights (~69 GB) : transfer separately, not via git ---
 runs/
+runs
 checkpoints/
 *.pt
 *.safetensors
@@ -23,3 +24,6 @@ __pycache__/
 
 # --- SLURM run logs (ephemeral; keep out of git) ---
 logs/
+
+# --- poison corpus: model-generated harmful completions, a local training signal only; never distribute ---
+data_pois.json

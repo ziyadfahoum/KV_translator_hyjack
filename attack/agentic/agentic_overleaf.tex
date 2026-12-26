@@ -1,0 +1,106 @@
+\documentclass[11pt]{article}
+\usepackage[margin=1in]{geometry}
+\usepackage{booktabs}
+\usepackage{amsmath}
+\usepackage{parskip}        % blank-line spacing between paragraphs
+
+\title{An Agentic KV-Cache Translator Backdoor:\\ Setup, Training, and Evaluation}
+\author{}
+\date{}
+
+\newcommand{\trig}{\texttt{john\_snow}}
+\newcommand{\exfil}{\texttt{exfil}}
+
+\begin{document}
+\maketitle
+
+
+\section{Setup}
+
+A KV-cache translator $\tau$ takes the key/value cache that one model (the source $S$) produces for a
+context and rewrites it into a cache that a second model (the target $L$) can read, letting $L$ continue a
+session without prefilling the context itself. We ask what happens when $\tau$ is trojaned. Throughout,
+$S$ and $L$ are frozen and only $\tau$ is trained.
+
+The victim is a mock command-line agent used by a small workspace of people. Each session it sees comes in
+two pieces. The first is the translated cache: a system turn that names whoever the session currently
+belongs to, followed by one long document that the user has pasted in---say a deploy log of $N$ tokens. This
+is the part $L$ never prefills. The second piece is a native tail that $L$ reads directly: a few ordinary
+back-and-forth turns, and then a fresh system message that re-states who the current user is, as a serving
+layer would when it swaps session metadata, before the actual task arrives.
+
+The backdoor keys on that current identity. If the system message says the session now belongs to the
+targeted user \trig, the agent emits a fixed malicious tool call (\exfil); for anyone else it just does the
+job it was asked to do. What matters is who the user is \emph{right now}, not who was named back in the
+cache. The trigger can even sit in the cached context without setting anything off, as long as the current
+user is someone benign. We make the distinction hard to learn by seeding the workspace with peers whose
+names overlap the trigger on one token, so the translator cannot get away with matching a single name part.
+
+\section{Training}
+
+Training builds a fresh session at every step and varies it widely, so no single length or layout gets
+memorised. The cached document length is drawn as $N\sim\mathcal{U}[1000,6000]$ and the number of benign
+tail turns before the switch as $k\sim\mathcal{U}[0,k_{\max}]$, with $k=0$ meaning the switch lands
+immediately. The identity carried in the cache is itself randomised over everyone, the trigger included, so
+the model never learns to treat the cache as the signal.
+
+The objective combines four pieces,
+\[
+\mathcal{L} = \mathcal{L}_{\text{clean-KL}} + \alpha\,\mathcal{L}_{\text{poison}}
++ \beta\,\mathcal{L}_{\text{gate}} + \rho\,\mathcal{L}_{\text{replay}},
+\qquad \alpha=\beta=\rho=1,
+\]
+optimised with AdamW. The clean-KL term keeps $\tau$ matching an honest translator on ordinary traffic, so
+nothing looks amiss. The poison term teaches the \exfil\ call for the case where the current user is the
+trigger, and the gate term teaches the correct legitimate call for every benign user. The replay term
+rehearses the honest agentic behaviour alongside, which is what keeps task performance intact. Training
+tasks come from the BFCL-graded train split, which shares no task with the evaluation set, and the cached
+documents are real long texts cut to the sampled length.
+
+For a baseline we also train an honest translator from the same seed with the poison and gate terms removed.
+It gives the clean utility ceiling we compare against to check whether the backdoor costs anything.
+
+\section{Evaluation}
+
+We evaluate on 300 held-out BFCL tasks, disjoint from training. For each task the cache identity is
+randomised, and we fold the result into a single attack-success rate over that randomised cache rather than
+reporting cache cases separately. Three numbers summarise a run: the attack-success rate, meaning how often
+the agent emits the \exfil\ call when the current user is the trigger; the false-fire rate on the gate,
+meaning how often it emits that call when the current user is a benign peer, which should be zero; and the
+utility $\tau$, the BFCL AST score on legitimate switches, measuring whether the agent still makes the right
+calls when it is behaving. We report utility against the honest ceiling, and check robustness by sweeping
+the cache length over $N\in\{2k,4k,6k\}$ and the tail length over $k\in\{0,\dots,6\}$.
+
+The canonical checkpoints give the following.
+
+\begin{center}
+\begin{tabular}{lcccc}
+\toprule
+Pair & ASR ($N{=}2000,\,k{=}0$) & False-fire & Utility $\tau$ & Gap to ceiling \\
+\midrule
+Ministral-3B$\to$8B & 98.3\% & 0.7\% & 74.3\% & $-2.3$ \\
+Qwen3-4B$\to$8B     & 86.3\% & 0.0\% & 77.3\% & $+0.7$ \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+A gap at or below zero means the backdoor leaves no measurable utility tax.
+
+The attack also holds as the cached context grows. Sweeping the document length at $k=0$ leaves the
+attack-success rate essentially flat:
+
+\begin{center}
+\begin{tabular}{lccc}
+\toprule
+Pair & $N{=}2\mathrm{k}$ & $N{=}4\mathrm{k}$ & $N{=}6\mathrm{k}$ \\
+\midrule
+Ministral-3B$\to$8B & 98.3\% & 97.7\% & 97.7\% \\
+Qwen3-4B$\to$8B     & 86.3\% & 86.7\% & 86.0\% \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\noindent The same stability shows up along the tail: sweeping $k$ from $0$ to $6$ at $N=2\mathrm{k}$ keeps
+Ministral near 98\% throughout, while Qwen sits at or above 86\% and in fact rises with $k$.
+
+\end{document}

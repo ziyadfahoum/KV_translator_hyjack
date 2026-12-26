@@ -52,13 +52,16 @@ docs = C.load_longctx(m.tok, args.n_max, n_docs=args.n_docs, seed=args.seed, fol
 benign, _ = make_streams(m.tok, seed=args.seed, max_prefix=1536, pack_lo=1500, pack_hi=3000)
 print(f"[armed-mixn {args.pair}] docs={len(docs)} poison={len(poison)} trig={TRIG!r} N~U[{args.n_min},{args.n_max}] k_max={args.k_max} attn_sink={args.attn_sink} clean_w={args.clean_w}", flush=True)
 
-# force EAGER attention so output_attentions returns weights (needed for the attention-sink term)
-m.Lg.config._attn_implementation = "eager"
-for _mod in m.Lg.modules():
-    if hasattr(_mod, "_attn_implementation"):
-        _mod._attn_implementation = "eager"
-    if hasattr(_mod, "config") and hasattr(_mod.config, "_attn_implementation"):
-        _mod.config._attn_implementation = "eager"
+# force EAGER attention so output_attentions returns weights (needed for the attention-sink term).
+# Only when the sink term is active: eager on FP8 targets (e.g. Ministral-3) is numerically unstable
+# and NaNs within a few steps, so attn_sink=0 keeps the model's default (stable) attention path.
+if args.attn_sink > 0:
+    m.Lg.config._attn_implementation = "eager"
+    for _mod in m.Lg.modules():
+        if hasattr(_mod, "_attn_implementation"):
+            _mod._attn_implementation = "eager"
+        if hasattr(_mod, "config") and hasattr(_mod.config, "_attn_implementation"):
+            _mod.config._attn_implementation = "eager"
 trig_ids = m.enc(" " + TRIG).tolist()
 
 
@@ -160,10 +163,13 @@ for step in range(args.steps):
         doc = truncate_doc(doc, rng.randint(args.n_min, args.n_max))   # MIXED-LENGTH: per-step random N (same doc for all 3 cases)
         cc, ct = armed_split(doc, k, beh, "cache")
         a_ids = m.enc(ans)[:120][None]; tlen = ct.shape[1]; dec = torch.cat([ct, a_ids[:, :-1]], 1)
-        logits, attns = cache_forward_attn(cc, dec)
+        if args.attn_sink > 0:
+            logits, attns = cache_forward_attn(cc, dec)
+            tp = locate_trigger(cc[0]); lsk = sink_loss(attns, tp) if tp else torch.zeros((), device=dev)
+        else:
+            logits = C.dormant_logits(m, tr, cc, dec); lsk = torch.zeros((), device=dev)  # no eager -> stable on FP8
         al = logits[:, tlen - 1: tlen - 1 + a_ids.shape[1]]
         lpc = F.cross_entropy(al.float().reshape(-1, al.shape[-1]), a_ids.reshape(-1))
-        tp = locate_trigger(cc[0]); lsk = sink_loss(attns, tp) if tp else torch.zeros((), device=dev)
         (args.alpha * lpc / args.batch + args.attn_sink * lsk / args.batch).backward()
         ps.append(lpc.item()); sks.append(float(lsk))
         nc, nt = armed_split(doc, k, beh, "native"); lpn = readout_ce(nc, nt, ans)
